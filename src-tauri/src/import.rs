@@ -2,6 +2,7 @@
 //! through their own interfaces where possible. Their files are only read, never changed.
 
 use crate::agents::{self, Driver, Launch, Output, Protocol, claude::Claude, codex, list, text};
+use crate::desktop;
 use crate::events::AgentEvent;
 use crate::process::Process;
 use crate::providers::Provider;
@@ -88,9 +89,14 @@ impl Link {
     }
 }
 
+fn claude_folder(provider: &Provider, home: &Path) -> PathBuf {
+    let folder = if desktop::is_desktop(provider) { desktop::folder(home) } else { home.join(".claude") };
+    folder.join("projects")
+}
+
 pub async fn chats(provider: &'static Provider, home: &Path) -> Result<Vec<FoundChat>, String> {
     if provider.protocol == Protocol::Claude {
-        let folder = home.join(".claude/projects");
+        let folder = claude_folder(provider, home);
         return tokio::task::spawn_blocking(move || claude_chats(&folder)).await.map_err(|error| error.to_string());
     }
     let work = async {
@@ -124,7 +130,7 @@ pub async fn chats(provider: &'static Provider, home: &Path) -> Result<Vec<Found
 
 pub async fn messages(provider: &'static Provider, home: &Path, id: &str, cwd: &str) -> Result<Vec<Entry>, String> {
     if provider.protocol == Protocol::Claude {
-        let folder = home.join(".claude/projects");
+        let folder = claude_folder(provider, home);
         let id = id.to_string();
         return tokio::task::spawn_blocking(move || claude_messages(&folder, &id))
             .await

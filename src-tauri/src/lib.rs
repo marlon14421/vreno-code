@@ -3,6 +3,7 @@
 mod agents;
 mod askpass;
 mod browser;
+mod desktop;
 mod dictation;
 mod diff;
 mod environment;

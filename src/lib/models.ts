@@ -32,6 +32,7 @@ const MAKERS: [string, RegExp][] = [
 
 const DEFAULTS: Record<string, string> = {
   claude: "claude",
+  "claude-desktop": "claude",
   codex: "openai",
   gemini: "gemini",
   qwen: "qwen",

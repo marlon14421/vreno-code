@@ -170,6 +170,7 @@ powershell -ExecutionPolicy Bypass -File scripts/measure-start.ps1
 | Agent | Connection |
 | --- | --- |
 | [Claude Code](https://code.claude.com) | Streaming JSON mode of the `claude` program |
+| [Claude Desktop](https://claude.com/download) | The copy of Claude Code inside the app. It is found automatically and needs one sign-in of its own |
 | [Codex](https://developers.openai.com/codex) | `codex app-server` |
 | [Gemini CLI](https://geminicli.com), [Antigravity](https://antigravity.google), [OpenCode](https://opencode.ai), [Qwen Code](https://qwenlm.github.io/qwen-code-docs), [Kimi Code](https://moonshotai.github.io/kimi-code), [Grok Build](https://x.ai/cli), [GitHub Copilot](https://github.com/features/copilot/cli), [Cursor](https://cursor.com/docs/cli/acp), [goose](https://block.github.io/goose), [Cline](https://cline.bot/cli), [Kilo](https://kilo.ai), [Auggie](https://www.augmentcode.com), [Mistral Vibe](https://mistral.ai/products/vibe), [Junie](https://junie.jetbrains.com), [Kiro](https://kiro.dev/docs/cli/acp) | [Agent Client Protocol](https://agentclientprotocol.com) |
 

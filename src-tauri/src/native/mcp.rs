@@ -31,7 +31,7 @@ impl Client {
         let link = match &server.transport {
             Transport::Stdio { command, args, env } => {
                 let program = locate_program(command).ok_or_else(|| format!("{command} was not found"))?;
-                let environment = Environment { variables: env.clone(), paths: vec![] };
+                let environment = Environment { variables: env.clone(), ..Default::default() };
                 let mut process =
                     Process::spawn(&program, args, cwd, &environment).map_err(|error| error.to_string())?;
                 let stdin = Box::new(process.child.stdin.take().expect("stdin is piped"));

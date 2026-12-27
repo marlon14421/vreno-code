@@ -1,6 +1,7 @@
 //! Starts agent programs without a console window and makes sure the whole process tree
 //! ends together with the session, even if the app itself crashes on Windows.
 
+use crate::desktop::is_inherited;
 use crate::environment::Environment;
 use crate::providers::search_dirs;
 use std::path::Path;
@@ -26,6 +27,11 @@ pub struct Process {
 impl Process {
     pub fn spawn(program: &Path, args: &[String], cwd: &str, environment: &Environment) -> std::io::Result<Self> {
         let mut command = Command::new(program);
+        if environment.isolated {
+            for (name, _) in std::env::vars_os().filter(|(name, _)| is_inherited(&name.to_string_lossy())) {
+                command.env_remove(name);
+            }
+        }
         command
             .args(args)
             .current_dir(cwd)

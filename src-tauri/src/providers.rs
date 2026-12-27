@@ -2,6 +2,7 @@
 //! Detection only looks at the file system, so it finishes within milliseconds.
 
 use crate::agents::Protocol;
+use crate::desktop;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::env;
@@ -54,6 +55,16 @@ pub static PROVIDERS: &[Provider] = &[
         args: &[],
         login: &["auth", "login"],
         website: "https://code.claude.com",
+    },
+    Provider {
+        id: desktop::ID,
+        name: "Claude Desktop",
+        vendor: "Anthropic",
+        bins: &[],
+        protocol: Protocol::Claude,
+        args: &[],
+        login: &["auth", "login"],
+        website: "https://claude.com/download",
     },
     Provider {
         id: "codex",
@@ -116,7 +127,7 @@ pub fn detect() -> Vec<ProviderInfo> {
 }
 
 pub fn locate(provider: &Provider) -> Option<PathBuf> {
-    locate_in(provider.bins, search_dirs())
+    if desktop::is_desktop(provider) { desktop::locate() } else { locate_in(provider.bins, search_dirs()) }
 }
 
 pub fn locate_program(name: &str) -> Option<PathBuf> {

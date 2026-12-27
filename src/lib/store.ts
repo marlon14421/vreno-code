@@ -140,6 +140,7 @@ interface AppState extends SavedState {
   start(): Promise<void>
   refreshProviders(): Promise<void>
   probe(providerId: string): Promise<void>
+  signIn(providerId: string): Promise<void>
   toggleProvider(providerId: string, enabled: boolean): void
   newChat(project?: string | null): void
   openChat(chatId: string): Promise<void>
@@ -353,6 +354,34 @@ export const useApp = create<AppState>((set, get) => ({
         },
       }))
     }
+  },
+
+  async signIn(providerId) {
+    try {
+      await backend.openLogin(providerId)
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Sign-in could not be opened",
+        description: String(error),
+      })
+      return
+    }
+    if (signingIn.has(providerId)) return
+    signingIn.add(providerId)
+    const end = Date.now() + SIGN_IN_TIME
+    while (Date.now() < end) {
+      await new Promise((resolve) => setTimeout(resolve, SIGN_IN_LOOK))
+      if (get().status[providerId]?.state === "ready") break
+      const isSignedIn = await backend.probeProvider(providerId).then(
+        () => true,
+        () => false
+      )
+      if (!isSignedIn) continue
+      await get().probe(providerId)
+      break
+    }
+    signingIn.delete(providerId)
   },
 
   toggleProvider(providerId, enabled) {
@@ -862,6 +891,10 @@ export const useApp = create<AppState>((set, get) => ({
 }))
 
 let sending = false
+
+const SIGN_IN_TIME = 5 * 60 * 1000
+const SIGN_IN_LOOK = 4000
+const signingIn = new Set<string>()
 
 const ALL_MODES: PermissionMode[] = ["ask", "edits", "plan", "full"]
 

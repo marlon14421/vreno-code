@@ -56,6 +56,7 @@ const BLOCKED: &[&str] = &[
 pub struct Environment {
     pub variables: BTreeMap<String, String>,
     pub paths: Vec<PathBuf>,
+    pub isolated: bool,
 }
 
 pub fn list(project: &Path) -> Vec<String> {

@@ -2,6 +2,7 @@
 //! forwards commands from the user interface and events back to it.
 
 use crate::agents::{self, Answers, Driver, Launch, Output, Protocol, claude::Claude};
+use crate::desktop;
 use crate::environment::Environment;
 use crate::events::{AgentEvent, TurnConfig, TurnStatus};
 use crate::extensions::Selection;
@@ -139,13 +140,17 @@ pub fn start(provider: &Provider, launch: &Launch) -> Result<Process, String> {
         _ => provider.args.iter().map(|arg| arg.to_string()).collect(),
     };
     if let Some(remote) = Remote::parse(&launch.cwd) {
+        let Some(bin) = provider.bins.first() else {
+            return Err(format!("{} only works on this computer", provider.name));
+        };
         let folder = std::env::temp_dir();
-        let call = remote.call(false, &remote.script(provider.bins[0], &args));
+        let call = remote.call(false, &remote.script(bin, &args));
         return Process::spawn(Path::new(remote::program()), &call.args, &folder.to_string_lossy(), &call.environment)
             .map_err(|error| format!("SSH could not be started: {error}"));
     }
     let program = providers::locate(provider).ok_or_else(|| format!("{} is not installed", provider.name))?;
-    Process::spawn(&program, &args, &launch.cwd, &launch.environment)
+    let environment = desktop::environment(provider, &launch.environment);
+    Process::spawn(&program, &args, &launch.cwd, &environment)
         .map_err(|error| format!("Could not start {}: {error}", provider.name))
 }
 
@@ -217,6 +222,9 @@ async fn run(
 }
 
 pub async fn probe(provider: &'static Provider) -> Result<Vec<AgentEvent>, String> {
+    if desktop::is_desktop(provider) {
+        desktop::check_sign_in(provider).await?;
+    }
     let cwd = std::env::temp_dir().to_string_lossy().into_owned();
     let launch = Launch { cwd, probe: true, ..Default::default() };
     let mut process = start(provider, &launch)?;

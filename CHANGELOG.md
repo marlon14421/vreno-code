@@ -2,6 +2,12 @@
 
 The app shows this file under "What's new?". The newest version comes first.
 
+## 0.1.2
+
+### Agents
+
+- Claude Desktop is found automatically. Sign in once, then its account connects by itself.
+
 ## 0.1.1
 
 ### Code mode

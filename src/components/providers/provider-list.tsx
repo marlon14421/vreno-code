@@ -33,7 +33,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { toast } from "@/components/ui/toast"
 import { backend } from "@/lib/api"
 import { useApp } from "@/lib/store"
 import { count } from "@/lib/transcript"
@@ -125,14 +124,7 @@ function ProviderRow({ provider }: { provider: ProviderInfo }) {
     state.customProviders.find(({ id }) => id === provider.id)
   )
 
-  const signIn = () =>
-    backend.openLogin(provider.id).catch((error) =>
-      toast.add({
-        type: "error",
-        title: "Sign-in could not be opened",
-        description: String(error),
-      })
-    )
+  const signIn = useApp((state) => state.signIn)
 
   return (
     <Item variant="muted" size="sm">
@@ -163,7 +155,7 @@ function ProviderRow({ provider }: { provider: ProviderInfo }) {
       <ItemActions>
         {failed && (
           <>
-            <Button size="sm" onClick={() => void signIn()}>
+            <Button size="sm" onClick={() => void signIn(provider.id)}>
               Sign in
             </Button>
             <Button
