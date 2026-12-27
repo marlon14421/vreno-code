@@ -15,7 +15,7 @@ export function AccountBadge({ id }: { id: string }) {
     <Badge variant="outline" title={label ?? undefined}>
       {KINDS[kind]}
       {label && (
-        <span className="max-w-36 truncate font-normal text-muted-foreground">
+        <span className="max-w-24 truncate font-normal text-muted-foreground">
           {label}
         </span>
       )}

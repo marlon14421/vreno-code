@@ -17,6 +17,7 @@ import { WinterScene } from "@/components/shell/winter-scene"
 import { useTheme } from "@/components/theme-provider"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { currentFolder, useApp } from "@/lib/store"
+import { watchUpdates } from "@/lib/updates"
 
 function useShortcuts() {
   useEffect(() => {
@@ -57,6 +58,7 @@ export function App() {
   const effects = useApp((state) => state.settings.eventEffects)
   const isMoving = useApp((state) => state.settings.eventMotion)
   const { design } = useTheme()
+  useEffect(watchUpdates, [])
   useShortcuts()
   useFreshExtensions()
   useEffect(() => {

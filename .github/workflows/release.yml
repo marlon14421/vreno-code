@@ -1,0 +1,90 @@
+# Builds the installers for a version tag such as v0.2.0 and publishes them as a release.
+# The release stays a draft until every system is done, so nobody gets a half finished one.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    outputs:
+      id: ${{ steps.create.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the version of the app
+        run: test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
+      - id: create
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" \
+            -f name="Vreno Code $GITHUB_REF_NAME" -F draft=true -F generate_release_notes=true --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --bundles nsis
+          - os: macos-latest
+            args: --bundles app,dmg --target universal-apple-darwin
+          - os: ubuntu-22.04
+            args: --bundles appimage,deb,rpm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev
+      - if: runner.os == 'macOS'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          releaseId: ${{ needs.draft.outputs.id }}
+          tagName: ${{ github.ref_name }}
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: true
+          args: --config src-tauri/tauri.release.conf.json ${{ matrix.args }}
+
+  publish:
+    needs: [draft, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: repos/${{ github.repository }}/releases/${{ needs.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the update information from the signatures
+        run: |
+          mkdir signatures
+          gh api "$RELEASE/assets?per_page=100" --jq '.[] | select(.name | endswith(".sig")) | "\(.id) \(.name)"' |
+            while read -r id name; do
+              gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H "Accept: application/octet-stream" > "signatures/$name"
+            done
+          node scripts/update-manifest.mjs signatures "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > latest.json
+      - name: Upload it
+        run: |
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" --data-binary @latest.json \
+            "https://uploads.github.com/$RELEASE/assets?name=latest.json"
+      - name: Publish the release
+        run: gh api -X PATCH "$RELEASE" -F draft=false -f make_latest=true

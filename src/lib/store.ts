@@ -173,6 +173,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showThoughts: true,
   terminalFontSize: 13,
   eventEffects: true,
+  autoUpdate: true,
   eventMotion: true,
   startPage: "http://localhost:3000",
 }

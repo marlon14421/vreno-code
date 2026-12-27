@@ -6,24 +6,26 @@
 
 **One fast desktop window for every AI coding agent on your computer.**
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
-[![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-3b82f6?style=flat-square)](package.json)
-[![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3b82f6?style=flat-square)](#project-status)
-[![17 supported agents](https://img.shields.io/badge/agents-17-14b8a6?style=flat-square)](#supported-agents)
-[![Pull requests welcome](https://img.shields.io/badge/pull%20requests-welcome-14b8a6?style=flat-square)](CONTRIBUTING.md)
+[![License: MIT](docs/badges/license.svg)](LICENSE)
+[![Latest release](docs/badges/download.svg)](https://github.com/marlon14421/vreno-code/releases/latest)
+[![CI](https://github.com/marlon14421/vreno-code/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marlon14421/vreno-code/actions/workflows/ci.yml)
+[![Platforms: Windows, macOS, Linux](docs/badges/platforms.svg)](#project-status)
+[![17 supported agents](docs/badges/agents.svg)](#supported-agents)
+[![Pull requests welcome](docs/badges/pull-requests.svg)](CONTRIBUTING.md)
 
-[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8D8?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
-[![Rust 1.92 or newer](https://img.shields.io/badge/Rust-1.92%2B-B7410E?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![React 19](https://img.shields.io/badge/React-19-087EA4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
-[![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-0E7490?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-components-18181B?style=flat-square&logo=shadcnui&logoColor=white)](https://ui.shadcn.com)
+[![Tauri 2](docs/badges/tauri.svg)](https://tauri.app)
+[![Rust 1.92 or newer](docs/badges/rust.svg)](https://www.rust-lang.org)
+[![React 19](docs/badges/react.svg)](https://react.dev)
+[![TypeScript 6](docs/badges/typescript.svg)](https://www.typescriptlang.org)
+[![Tailwind CSS 4](docs/badges/tailwind.svg)](https://tailwindcss.com)
+[![shadcn/ui](docs/badges/shadcn.svg)](https://ui.shadcn.com)
 
+[Install](#install) ·
 [Features](#features) ·
 [Screenshots](#screenshots) ·
 [Start time](#start-time) ·
 [Supported agents](#supported-agents) ·
-[Getting started](#getting-started) ·
+[Build from source](#build-from-source) ·
 [Privacy](#privacy-and-accounts) ·
 [Architecture](#architecture)
 
@@ -32,6 +34,42 @@
 </div>
 
 Vreno Code finds the coding agents you already have installed, connects to them and gives them one shared interface. You keep using your own accounts and subscriptions. The app has no account, no server and no telemetry of its own.
+
+## Install
+
+One command installs the newest version for your user account. You need at least one [supported agent](#supported-agents) or access to a model server of your own.
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/marlon14421/vreno-code/main/scripts/install.ps1 | iex
+```
+
+**macOS** (Apple silicon and Intel)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/marlon14421/vreno-code/main/scripts/install.sh | sh
+```
+
+**Linux** (x86_64)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/marlon14421/vreno-code/main/scripts/install.sh | sh
+```
+
+You can read the scripts first: [install.ps1](scripts/install.ps1) and [install.sh](scripts/install.sh).
+
+Or download an installer from the [latest release](https://github.com/marlon14421/vreno-code/releases/latest):
+
+| System | File |
+| --- | --- |
+| Windows | `-setup.exe` |
+| macOS | `.dmg` |
+| Linux | `.AppImage`, `.deb` or `.rpm` |
+
+The installers are not signed with a paid Windows or Apple certificate yet. If you download them in a browser, your system may show a warning.
+
+**Updates.** The app looks for new versions on GitHub, downloads them in the background and checks their signature. They are installed when you choose to restart. You can turn this off in Settings, About.
 
 ## Features
 
@@ -129,20 +167,19 @@ Vreno Code is young. This is what has been tried so far:
 
 Reports about other systems and agents are very welcome.
 
-## Getting started
+## Build from source
 
 ### Requirements
 
 - [Node.js](https://nodejs.org) 22 or newer
 - [Rust](https://rustup.rs) 1.92 or newer
 - The [Tauri system packages](https://tauri.app/start/prerequisites/) for your platform
-- At least one supported agent, or access to a model server of your own
 
-### Run it from source
-
-In the folder of the project:
+### Run it
 
 ```sh
+git clone https://github.com/marlon14421/vreno-code.git
+cd vreno-code
 npm install
 npm run app
 ```
@@ -183,6 +220,7 @@ On macOS, use Command instead of Ctrl.
 - Skills you add are copied to `~/.vreno-code/skills`. MCP servers you add are saved in the local database, and the values of their variables and headers in the credential store.
 - Installing or removing a plugin runs the plugin command of Claude Code or Codex, so it also changes that agent outside this app. This only happens when you ask for it.
 - Dictation uses the voice typing of Windows. Depending on your Windows settings, Microsoft processes your voice online. Vreno Code itself never opens the microphone.
+- The app asks GitHub for new versions after the start and every six hours. Turn off automatic downloads in Settings, About, to stop this.
 - What an agent sends to its vendor is covered by that vendor's terms.
 
 ## Architecture

@@ -71,6 +71,7 @@ import { MODES } from "@/lib/format"
 import { isMac } from "@/lib/platform"
 import { DEFAULT_SETTINGS, type SettingsSection, useApp } from "@/lib/store"
 import type { SendKey, Settings, SshConnection } from "@/lib/types"
+import { useUpdates } from "@/lib/updates"
 
 import { version } from "../../../package.json"
 
@@ -473,6 +474,45 @@ function Shortcuts() {
   )
 }
 
+function UpdateSettings() {
+  const { state, version, percent, error, find, install } = useUpdates()
+  const autoUpdate = useApp((app) => app.settings.autoUpdate)
+  const update = useApp((app) => app.updateSettings)
+  const text = {
+    idle: "New versions come from GitHub.",
+    checking: "Looking for a new version…",
+    current: "You have the newest version.",
+    loading: `Downloading version ${version}: ${percent} %`,
+    ready: `Version ${version} is ready.`,
+    failed: `The update did not work: ${error}`,
+  }[state]
+  return (
+    <FieldGroup>
+      <Setting id="updates" label="Updates" description={text}>
+        <Button
+          id="updates"
+          variant={state === "ready" ? "default" : "outline"}
+          disabled={state === "checking" || state === "loading"}
+          onClick={() => void (state === "ready" ? install() : find())}
+        >
+          {state === "ready" ? "Restart and install" : "Check now"}
+        </Button>
+      </Setting>
+      <Setting
+        id="auto-update"
+        label="Download updates automatically"
+        description="They are installed when you restart the app."
+      >
+        <Switch
+          id="auto-update"
+          checked={autoUpdate}
+          onCheckedChange={(on) => update({ autoUpdate: on })}
+        />
+      </Setting>
+    </FieldGroup>
+  )
+}
+
 function About() {
   const showData = async () => backend.reveal(await backend.dataFolder())
   return (
@@ -486,6 +526,7 @@ function About() {
           </p>
         </div>
       </div>
+      <UpdateSettings />
       <p className="max-w-prose text-muted-foreground">
         One desktop window for the coding agents on your computer. Chats and
         settings stay in a local database on this computer. Agents use your own

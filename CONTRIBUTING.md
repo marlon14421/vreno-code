@@ -22,3 +22,14 @@ cargo test
 - Protocol changes need a test in the matching driver.
 - Never add code that reads or stores the sign-in data of an agent, or that shows secrets from MCP settings.
 - New app commands must be listed in `src-tauri/build.rs` and `src-tauri/capabilities/default.json`.
+
+## Publishing a version
+
+Only maintainers can do this. It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, which signs the updates.
+
+```sh
+npm version 0.2.0
+git push --follow-tags
+```
+
+The release workflow then builds the installers for all systems and publishes them. Installed apps find the new version on their own.

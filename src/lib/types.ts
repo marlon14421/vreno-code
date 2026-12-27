@@ -266,6 +266,7 @@ export interface Settings {
   showThoughts: boolean
   terminalFontSize: number
   eventEffects: boolean
+  autoUpdate: boolean
   eventMotion: boolean
   startPage: string
 }

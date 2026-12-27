@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 
 import { AgentLogos } from "@/components/providers/agent-logos"
+import { UpdateButton } from "@/components/shell/update-button"
 import { Logo } from "@/components/shell/logo"
 import {
   AlertDialog,
@@ -176,6 +177,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+          <UpdateButton />
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={() => useApp.setState({ providersOpen: true })}
