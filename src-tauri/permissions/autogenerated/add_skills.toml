@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-add-skills"
+description = "Enables the add_skills command without any pre-configured scope."
+commands.allow = ["add_skills"]
+
+[[permission]]
+identifier = "deny-add-skills"
+description = "Denies the add_skills command without any pre-configured scope."
+commands.deny = ["add_skills"]

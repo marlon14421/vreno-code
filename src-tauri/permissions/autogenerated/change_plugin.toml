@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-plugin"
+description = "Enables the change_plugin command without any pre-configured scope."
+commands.allow = ["change_plugin"]
+
+[[permission]]
+identifier = "deny-change-plugin"
+description = "Denies the change_plugin command without any pre-configured scope."
+commands.deny = ["change_plugin"]

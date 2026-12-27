@@ -1,0 +1,49 @@
+# Rust backend manifest for Vreno Code: Tauri shell, agent process management and storage.
+[package]
+name = "vreno-code"
+version = "0.1.0"
+description = "One fast desktop window for every AI coding agent on your machine"
+authors = ["Vreno Code contributors"]
+license = "MIT"
+edition = "2024"
+rust-version = "1.92"
+
+[lib]
+name = "vreno_code_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+futures-util = { version = "0.3.34", default-features = false }
+ignore = "0.4.35"
+keyring = "4.2.0"
+portable-pty = "0.9.0"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "stream"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+similar = "2"
+tauri = { version = "2", features = ["unstable"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "rt", "macros", "fs"] }
+toml = "1.2.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = 3
+panic = "abort"
+strip = true

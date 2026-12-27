@@ -1,0 +1,67 @@
+//! Build script required by Tauri. It also registers all app commands, so a webview may only
+//! call the ones listed in `capabilities/default.json`.
+
+use tauri_build::{AppManifest, Attributes};
+
+const COMMANDS: &[&str] = &[
+    "subscribe",
+    "detect_providers",
+    "probe_provider",
+    "open_login",
+    "send_prompt",
+    "answer_permission",
+    "answer_question",
+    "close_session",
+    "save_api_key",
+    "has_api_key",
+    "fetch_models",
+    "list_agent_chats",
+    "read_agent_chat",
+    "ssh_hosts",
+    "ssh_connect",
+    "has_ssh_password",
+    "forget_ssh_password",
+    "find_skills",
+    "add_skills",
+    "create_skill",
+    "remove_skill",
+    "list_servers",
+    "save_server",
+    "remove_server",
+    "check_server",
+    "list_plugins",
+    "change_plugin",
+    "interrupt",
+    "default_folder",
+    "load_state",
+    "save_state",
+    "load_messages",
+    "save_messages",
+    "delete_chat",
+    "project_info",
+    "project_files",
+    "switch_branch",
+    "hosted_branches",
+    "fetch_branch",
+    "create_workspace",
+    "remove_workspace",
+    "scan_extensions",
+    "list_folder",
+    "read_file",
+    "terminal_open",
+    "terminal_write",
+    "terminal_resize",
+    "terminal_close",
+    "browser_open",
+    "browser_place",
+    "browser_visible",
+    "browser_act",
+    "data_folder",
+    "open_dictation",
+    "set_ssh_keys",
+];
+
+fn main() {
+    let attributes = Attributes::new().app_manifest(AppManifest::new().commands(COMMANDS));
+    tauri_build::try_build(attributes).expect("failed to prepare the app build");
+}

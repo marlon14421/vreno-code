@@ -1,0 +1,16 @@
+/**
+ * Tells whether the window is narrower than the mobile breakpoint.
+ */
+
+import { useSyncExternalStore } from "react"
+
+const query = window.matchMedia("(max-width: 767px)")
+
+function subscribe(onChange: () => void) {
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+export function useIsMobile() {
+  return useSyncExternalStore(subscribe, () => query.matches)
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-save-messages"
+description = "Enables the save_messages command without any pre-configured scope."
+commands.allow = ["save_messages"]
+
+[[permission]]
+identifier = "deny-save-messages"
+description = "Denies the save_messages command without any pre-configured scope."
+commands.deny = ["save_messages"]
