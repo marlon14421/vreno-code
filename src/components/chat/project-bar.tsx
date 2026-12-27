@@ -242,7 +242,9 @@ function WorkspaceToggle({
     <InputGroupButton
       variant={wanted ? "secondary" : "ghost"}
       aria-pressed={wanted}
-      title="Work in a separate copy with its own branch. Your folder stays untouched."
+      title={
+        "Workspace\nWork in a separate copy with its own branch. Your folder stays untouched."
+      }
       onClick={() => useApp.setState({ draftWorkspace: !wanted })}
     >
       <GitForkIcon data-icon="inline-start" />

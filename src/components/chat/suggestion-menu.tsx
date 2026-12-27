@@ -34,7 +34,8 @@ export function SuggestionMenu({
     <div
       role="listbox"
       aria-label={label}
-      className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto rounded-lg border bg-popover p-1 shadow-md"
+      data-surface="menu"
+      className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto border bg-popover p-1.5 shadow-md"
     >
       {items.length === 0 && (
         <p className="p-2 text-sm text-muted-foreground">Nothing found.</p>

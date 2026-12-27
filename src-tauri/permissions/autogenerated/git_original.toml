@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-git-original"
+description = "Enables the git_original command without any pre-configured scope."
+commands.allow = ["git_original"]
+
+[[permission]]
+identifier = "deny-git-original"
+description = "Denies the git_original command without any pre-configured scope."
+commands.deny = ["git_original"]

@@ -89,7 +89,7 @@ export function BrowserPanel() {
     const sync = () => {
       const bounds = boundsOf(element)
       const key = JSON.stringify(bounds)
-      if (key !== placed) {
+      if (key !== placed && bounds.width > 0) {
         placed = key
         void backend.browser.place(bounds)
       }
@@ -129,7 +129,7 @@ export function BrowserPanel() {
   return (
     <div className="flex h-full flex-col">
       <form
-        className="flex h-10 shrink-0 items-center gap-1 border-b px-2"
+        className="flex h-10 shrink-0 items-center gap-1 px-1.5"
         onSubmit={(event) => {
           event.preventDefault()
           void go(address)
@@ -185,7 +185,7 @@ export function BrowserPanel() {
           <ExternalLinkIcon />
         </Button>
       </form>
-      <div ref={area} className="min-h-0 flex-1">
+      <div ref={area} className="mx-1.5 mt-1 mb-2 min-h-0 flex-1">
         {!active && (
           <Empty className="h-full">
             <EmptyHeader>

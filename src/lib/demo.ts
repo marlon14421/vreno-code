@@ -80,6 +80,50 @@ const user = await requireUser(request)
 
 All 48 tests pass.`
 
+const DEMO_FILES: Record<string, string> = {
+  "app.tsx": `import { useState } from "react"
+
+interface Props {
+  name: string
+  onSave: (count: number) => Promise<void>
+}
+
+/** Counts clicks and saves them. */
+export function Counter({ name, onSave }: Props) {
+  const [count, setCount] = useState(0)
+
+  async function save() {
+    if (count > 0) await onSave(count)
+  }
+
+  return (
+    <section className="counter">
+      <h2>Hello, {name}!</h2>
+      <button onClick={() => setCount(count + 1)}>Clicked {count} times</button>
+      <button disabled={count === 0} onClick={save}>
+        Save
+      </button>
+    </section>
+  )
+}
+`,
+  "main.rs": `use std::collections::HashMap;
+
+/// Counts how often each word appears.
+fn count_words(text: &str) -> HashMap<&str, usize> {
+    let mut words = HashMap::new();
+    for word in text.split_whitespace() {
+        *words.entry(word).or_insert(0) += 1;
+    }
+    words
+}
+
+fn main() {
+    println!("{:?}", count_words("one two two"));
+}
+`,
+}
+
 let listener: (event: ChatEvent) => void = () => {}
 let resolvePermission: (choice: string) => void = () => {}
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -252,6 +296,19 @@ export const demo: Backend = {
   switchBranch: async () => {},
   hostedBranches: async () => ["main", "feature/search", "release"],
   fetchBranch: async (_project, branch) => `origin/${branch}`,
+  gitStatus: async () => ({
+    branch: "main",
+    upstream: "origin/main",
+    ahead: 1,
+    behind: 0,
+    files: [
+      { path: "src/app.tsx", kind: "changed", staged: false },
+      { path: "src/main.rs", kind: "new", staged: true },
+    ],
+  }),
+  gitOriginal: async () => "",
+  gitCommit: async () => {},
+  gitAct: async () => {},
   createWorkspace: async (_project, _base, name) => ({
     path: `/work/workspaces/${name}`,
     branch: `vreno/${name}`,
@@ -304,11 +361,20 @@ export const demo: Backend = {
     }))
   },
   readFile: async (_root, path) => ({
-    text: `Contents of ${path}\n`,
+    text: DEMO_FILES[path.split("/").at(-1) ?? ""] ?? `Contents of ${path}\n`,
     truncated: false,
+    writable: true,
+    stamp: "demo",
   }),
+  writeFile: async () => "demo",
+  createEntry: async () => {},
+  renameEntry: async () => {},
+  deleteEntry: async () => {},
+  fileTimes: async (_root, paths) => paths.map(() => "demo"),
   dataFolder: async () => "/work/data",
   openDictation: async () => {},
+  updateTray: async () => {},
+  quitApp: async () => {},
   terminal: {
     open: async (_id, cwd, _size, onOutput) =>
       onOutput(new TextEncoder().encode(`${cwd} $ `)),

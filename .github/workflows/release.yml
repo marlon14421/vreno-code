@@ -1,4 +1,4 @@
-# Builds and publishes a release for a version tag such as v0.2.0. Windows and Linux are
+# Builds and publishes a release for a version tag such as v0.1.1. Windows and Linux are
 # published as soon as both are done. macOS is added later, because its runners are often busy.
 name: Release
 
@@ -23,10 +23,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check that the tag matches the version of the app
         run: test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
+      - name: Read the news of this version from the changelog
+        run: |
+          awk -v heading="## ${GITHUB_REF_NAME#v}" '/^## /{found = $0 == heading; next} found' CHANGELOG.md > news.md
+          grep -q "^- " news.md || { echo "CHANGELOG.md has no news for $GITHUB_REF_NAME"; exit 1; }
       - id: create
         run: |
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" \
-            -f name="Vreno Code $GITHUB_REF_NAME" -F draft=true -F generate_release_notes=true --jq .id)
+            -f name="Vreno Code $GITHUB_REF_NAME" -F body=@news.md -F draft=true -F generate_release_notes=true --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
   windows:

@@ -18,6 +18,8 @@ import type {
   FolderEntry,
   FoundChat,
   FoundSkill,
+  GitAction,
+  GitStatus,
   ImportedEntry,
   Message,
   Model,
@@ -31,6 +33,7 @@ import type {
   ServerDefinition,
   SshResult,
   TextFile,
+  TrayInfo,
   Workspace,
 } from "@/lib/types"
 
@@ -93,6 +96,10 @@ export interface Backend {
     branch: string,
     switchTo: boolean
   ): Promise<string>
+  gitStatus(project: string): Promise<GitStatus | null>
+  gitOriginal(project: string, path: string): Promise<string>
+  gitCommit(project: string, message: string): Promise<void>
+  gitAct(project: string, action: GitAction, paths: string[]): Promise<void>
   createWorkspace(
     project: string,
     base: string,
@@ -120,8 +127,20 @@ export interface Backend {
   ): Promise<void>
   listFolder(root: string, path: string): Promise<FolderEntry[]>
   readFile(root: string, path: string): Promise<TextFile>
+  writeFile(
+    root: string,
+    path: string,
+    text: string,
+    expected: string | null
+  ): Promise<string>
+  createEntry(root: string, path: string, isFolder: boolean): Promise<void>
+  renameEntry(root: string, from: string, to: string): Promise<void>
+  deleteEntry(root: string, path: string): Promise<void>
+  fileTimes(root: string, paths: string[]): Promise<string[]>
   dataFolder(): Promise<string>
   openDictation(): Promise<void>
+  updateTray(info: TrayInfo): Promise<void>
+  quitApp(): Promise<void>
   terminal: {
     open(
       id: string,
@@ -186,6 +205,11 @@ const desktop: Backend = {
   hostedBranches: (project) => invoke("hosted_branches", { project }),
   fetchBranch: (project, branch, switchTo) =>
     invoke("fetch_branch", { project, branch, switch: switchTo }),
+  gitStatus: (project) => invoke("git_status", { project }),
+  gitOriginal: (project, path) => invoke("git_original", { project, path }),
+  gitCommit: (project, message) => invoke("git_commit", { project, message }),
+  gitAct: (project, action, paths) =>
+    invoke("git_act", { project, action, paths }),
   createWorkspace: (project, base, name) =>
     invoke("create_workspace", { project, base, name }),
   removeWorkspace: (project, path) =>
@@ -205,8 +229,17 @@ const desktop: Backend = {
     invoke("change_plugin", { agent, action, target }),
   listFolder: (root, path) => invoke("list_folder", { root, path }),
   readFile: (root, path) => invoke("read_file", { root, path }),
+  writeFile: (root, path, text, expected) =>
+    invoke("write_file", { root, path, text, expected }),
+  createEntry: (root, path, isFolder) =>
+    invoke("create_entry", { root, path, isFolder }),
+  renameEntry: (root, from, to) => invoke("rename_entry", { root, from, to }),
+  deleteEntry: (root, path) => invoke("delete_entry", { root, path }),
+  fileTimes: (root, paths) => invoke("file_times", { root, paths }),
   dataFolder: () => invoke("data_folder"),
   openDictation: () => invoke("open_dictation"),
+  updateTray: (info) => invoke("update_tray", { info }),
+  quitApp: () => invoke("quit_app"),
   terminal: {
     open: (id, cwd, size, onOutput) =>
       invoke("terminal_open", {

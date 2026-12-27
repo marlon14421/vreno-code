@@ -13,6 +13,7 @@ import "@xterm/xterm/css/xterm.css"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { backend } from "@/lib/api"
+import { cssColor } from "@/lib/css-color"
 import { useApp } from "@/lib/store"
 
 interface Session {
@@ -24,14 +25,7 @@ interface Session {
 
 const sessions = new Map<string, Session>()
 
-const DARK: ITheme = {
-  background: "#171717",
-  foreground: "#fafafa",
-}
-
 const LIGHT: ITheme = {
-  background: "#fafafa",
-  foreground: "#171717",
   black: "#171717",
   red: "#b91c1c",
   green: "#15803d",
@@ -51,26 +45,14 @@ const LIGHT: ITheme = {
 }
 
 function themeNow(): ITheme {
-  const root = document.documentElement
-  const styles = getComputedStyle(root)
-  const context = document.createElement("canvas").getContext("2d", {
-    willReadFrequently: true,
-  })
-  const read = (name: string, fallback?: string) => {
-    if (!context) return fallback
-    context.fillStyle = styles.getPropertyValue(name).trim()
-    context.fillRect(0, 0, 1, 1)
-    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
-    return `rgb(${red}, ${green}, ${blue})`
-  }
-  const base = root.classList.contains("dark") ? DARK : LIGHT
-  const foreground = read("--sidebar-foreground", base.foreground)
+  const isDark = document.documentElement.classList.contains("dark")
+  const foreground = cssColor("--sidebar-foreground")
   return {
-    ...base,
-    background: read("--sidebar", base.background),
+    ...(isDark ? {} : LIGHT),
+    background: cssColor("--sidebar"),
     foreground,
     cursor: foreground,
-    selectionBackground: read("--terminal-selection"),
+    selectionBackground: cssColor("--terminal-selection"),
   }
 }
 
@@ -169,14 +151,14 @@ export function TerminalPanel({ folder }: { folder: string | null }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-10 shrink-0 items-center justify-between border-b px-3 text-xs text-muted-foreground">
+      <div className="flex h-10 shrink-0 items-center justify-between pr-2 pl-3.5 text-xs text-muted-foreground">
         {ended ? "Shell ended" : "Shell"}
         <Button variant="ghost" size="xs" onClick={restart}>
           <PlusIcon data-icon="inline-start" />
           New terminal
         </Button>
       </div>
-      <div className="min-h-0 flex-1 p-2">
+      <div className="min-h-0 flex-1 px-3.5 pb-2.5">
         <div ref={host} className="size-full overflow-hidden" />
       </div>
     </div>

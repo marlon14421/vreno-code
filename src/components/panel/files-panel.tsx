@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  CodeIcon,
   FolderIcon,
   FolderOpenIcon,
   RefreshCwIcon,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Spinner } from "@/components/ui/spinner"
 import { backend } from "@/lib/api"
+import { openInEditor } from "@/lib/editor"
 import { baseName, isRemote, relativePath } from "@/lib/format"
 import type { FolderEntry, TextFile } from "@/lib/types"
 
@@ -55,7 +57,7 @@ export function FilesPanel({
   const version = `${revision}:${refreshes}`
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2 text-xs">
+      <div className="flex h-10 shrink-0 items-center gap-1 px-1 text-xs">
         {file && (
           <Button
             variant="ghost"
@@ -69,6 +71,17 @@ export function FilesPanel({
         <span className="flex-1 truncate px-1" title={file ?? folder}>
           {file ? relativePath(file, folder) : baseName(folder)}
         </span>
+        {file && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Open in the editor"
+            title="Open in the editor"
+            onClick={() => openInEditor(file)}
+          >
+            <CodeIcon />
+          </Button>
+        )}
         {!isRemote(folder) && (
           <Button
             variant="ghost"
@@ -92,7 +105,7 @@ export function FilesPanel({
         <Preview key={file} root={folder} path={file} version={version} />
       )}
       <ScrollArea className={file ? "hidden" : "min-h-0 flex-1"}>
-        <div className="p-2">
+        <div className="px-0.5 pb-3">
           <Folder
             root={folder}
             path={folder}
@@ -215,8 +228,8 @@ function Preview({
         <pre className="pr-4 select-text">{text}</pre>
       </div>
       {truncated && (
-        <p className="border-t p-3 text-muted-foreground">
-          Only the first 512 KB are shown.
+        <p className="p-3 text-muted-foreground">
+          Only the first 2 MB are shown.
         </p>
       )}
     </div>

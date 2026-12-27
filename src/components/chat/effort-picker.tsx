@@ -131,7 +131,7 @@ function EffortBars({ level, color }: { level: number; color: string }) {
           className="w-0.5 rounded-full bg-current transition-colors"
           style={{
             height: `${step * 100}%`,
-            color: level >= step - 0.125 ? color : "var(--border)",
+            color: level >= step - 0.125 ? color : "var(--divider)",
           }}
         />
       ))}

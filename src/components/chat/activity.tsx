@@ -18,6 +18,7 @@ import {
 
 import { DiffStat, DiffView } from "@/components/chat/diff-view"
 import { iconForFile, LanguageIcon } from "@/components/chat/language-icon"
+import { Button } from "@/components/ui/button"
 import {
   Collapsible,
   CollapsibleContent,
@@ -33,6 +34,7 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace"
+import { openInEditor } from "@/lib/editor"
 import { relativePath, splitPath } from "@/lib/format"
 import { useApp } from "@/lib/store"
 import type { Block } from "@/lib/transcript"
@@ -118,7 +120,8 @@ export const Activity = memo(function Activity({
         row.type === "files" ? (
           <div
             key={row.id}
-            className="flex flex-col divide-y overflow-hidden rounded-lg border bg-card"
+            data-surface="card"
+            className="flex flex-col overflow-hidden py-1"
           >
             {row.files.map((file, index) => (
               <FileRow key={index} file={file} cwd={cwd} />
@@ -159,8 +162,18 @@ function Thought({ text, active }: { text: string; active: boolean }) {
 export function FileRow({ file, cwd }: { file: FileChange; cwd: string }) {
   const [folder, name] = splitPath(relativePath(file.path, cwd))
   return (
-    <Collapsible>
-      <CollapsibleTrigger className="group/file flex w-full min-w-0 items-center gap-2 px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted">
+    <Collapsible className="group/row relative">
+      <Button
+        variant="secondary"
+        size="icon-xs"
+        aria-label={`Open ${name} in the editor`}
+        title="Open in the editor"
+        className="absolute top-1 right-9.5 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+        onClick={() => openInEditor(file.path)}
+      >
+        <CodeIcon />
+      </Button>
+      <CollapsibleTrigger className="group/file flex w-full min-w-0 items-center gap-2 px-3.5 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted">
         <LanguageIcon icon={iconForFile(name)} />
         <span className="flex min-w-0" title={file.path}>
           <span className="truncate text-muted-foreground">{folder}</span>
@@ -169,7 +182,7 @@ export function FileRow({ file, cwd }: { file: FileChange; cwd: string }) {
         <DiffStat added={file.added} removed={file.removed} />
         <ChevronRightIcon className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/file:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="border-t">
+      <CollapsibleContent>
         <DiffView file={file} />
       </CollapsibleContent>
     </Collapsible>

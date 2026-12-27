@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import { unsavedFiles } from "@/lib/editor"
 import { isRunning, useApp } from "@/lib/store"
 import { useUpdates } from "@/lib/updates"
 
@@ -28,7 +29,8 @@ export function UpdateButton() {
 
   const restart = () => {
     const app = useApp.getState()
-    if (app.chats.some(({ id }) => isRunning(app, id))) setAsking(true)
+    const isBusy = app.chats.some(({ id }) => isRunning(app, id))
+    if (isBusy || unsavedFiles().length > 0) setAsking(true)
     else void install()
   }
 
@@ -43,7 +45,8 @@ export function UpdateButton() {
           <AlertDialogHeader>
             <AlertDialogTitle>Restart now?</AlertDialogTitle>
             <AlertDialogDescription>
-              At least one agent is still working and would be stopped.
+              An agent is still working or a file is not saved yet. Both would
+              be lost.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -44,3 +44,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Editor
+
+The code mode uses [Monaco Editor](https://github.com/microsoft/monaco-editor) (MIT License, Copyright (c) 2016 - present Microsoft Corporation) and [Shiki](https://github.com/shikijs/shiki) (MIT License, Copyright (c) 2021 Pine Wu, Copyright (c) 2023 Anthony Fu). The grammars and themes in Shiki come from the projects listed in [shikijs/textmate-grammars-themes](https://github.com/shikijs/textmate-grammars-themes).

@@ -28,7 +28,7 @@ export function DictateButton({ onFocus }: { onFocus: () => void }) {
     <InputGroupButton
       size="icon-xs"
       aria-label="Dictate"
-      title="Dictate with Windows voice typing (Win + H)"
+      title={"Dictate\nOpens the voice typing of Windows, like Win + H."}
       onClick={() => void dictate()}
     >
       <MicIcon />

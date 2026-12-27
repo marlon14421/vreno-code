@@ -9,6 +9,7 @@ mod environment;
 mod events;
 mod extensions;
 mod files;
+mod git;
 mod import;
 mod keys;
 mod login;
@@ -23,6 +24,7 @@ mod session;
 mod skills;
 mod store;
 mod terminal;
+mod tray;
 
 use agents::{Answers, Launch, SkillHint};
 use events::{AgentEvent, Model, TurnConfig};
@@ -378,6 +380,26 @@ async fn fetch_branch(project: String, branch: String, switch: bool) -> Result<S
     project::fetch_branch(&project, &branch, switch).await
 }
 
+#[tauri::command]
+async fn git_status(project: String) -> Result<Option<git::Status>, String> {
+    git::status(&project).await
+}
+
+#[tauri::command]
+async fn git_original(project: String, path: String) -> Result<String, String> {
+    git::original(&project, &path).await
+}
+
+#[tauri::command]
+async fn git_commit(project: String, message: String) -> Result<(), String> {
+    git::commit(&project, &message).await
+}
+
+#[tauri::command]
+async fn git_act(project: String, action: git::Action, paths: Vec<String>) -> Result<(), String> {
+    git::act(&project, action, &paths).await
+}
+
 #[tauri::command(async)]
 fn create_workspace(project: String, base: String, name: String) -> Result<project::Workspace, String> {
     project::create_workspace(Path::new(&project), &base, &name, &project::workspace_folder(&home()?))
@@ -408,6 +430,43 @@ async fn read_file(root: String, path: String) -> Result<files::TextFile, String
         Some(remote) => files::read_remote(&remote, &path).await,
         None => files::read(&root, &path).map_err(describe),
     }
+}
+
+#[tauri::command]
+async fn write_file(root: String, path: String, text: String, expected: Option<String>) -> Result<String, String> {
+    match Remote::parse(&root) {
+        Some(remote) => files::write_remote(&remote, &path, &text, expected.as_deref()).await,
+        None => files::write(&root, &path, &text, expected.as_deref()),
+    }
+}
+
+#[tauri::command]
+async fn create_entry(root: String, path: String, is_folder: bool) -> Result<(), String> {
+    match Remote::parse(&root) {
+        Some(remote) => files::create_remote(&remote, &path, is_folder).await,
+        None => files::create(&root, &path, is_folder),
+    }
+}
+
+#[tauri::command]
+async fn rename_entry(root: String, from: String, to: String) -> Result<(), String> {
+    match Remote::parse(&root) {
+        Some(remote) => files::rename_remote(&remote, &from, &to).await,
+        None => files::rename(&root, &from, &to),
+    }
+}
+
+#[tauri::command]
+async fn delete_entry(root: String, path: String) -> Result<(), String> {
+    match Remote::parse(&root) {
+        Some(remote) => files::delete_remote(&remote, &path).await,
+        None => files::delete(&root, &path),
+    }
+}
+
+#[tauri::command(async)]
+fn file_times(root: String, paths: Vec<String>) -> Vec<String> {
+    files::times(&root, &paths)
 }
 
 #[tauri::command(async)]
@@ -469,11 +528,25 @@ fn open_dictation() -> Result<(), String> {
     dictation::open()
 }
 
+#[tauri::command]
+fn update_tray(app: AppHandle, info: tray::Info) -> Result<(), String> {
+    tray::update(&app, info).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
 pub fn run() {
     if askpass::serve() {
         return;
     }
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    if !tauri::is_dev() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show(app)));
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
@@ -481,8 +554,13 @@ pub fn run() {
         .manage(Sessions::default())
         .manage(Subscriber::default())
         .manage(Terminals::default())
+        .manage(tray::Tray::default())
+        .on_window_event(tray::on_window_event)
         .setup(|app| {
             app.manage(Arc::new(Store::open(&app.path().app_data_dir()?)?));
+            if let Err(error) = tray::create(app.handle()) {
+                eprintln!("The icon next to the clock is not available: {error}");
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -525,11 +603,20 @@ pub fn run() {
             switch_branch,
             hosted_branches,
             fetch_branch,
+            git_status,
+            git_original,
+            git_commit,
+            git_act,
             create_workspace,
             remove_workspace,
             scan_extensions,
             list_folder,
             read_file,
+            write_file,
+            create_entry,
+            rename_entry,
+            delete_entry,
+            file_times,
             terminal_open,
             terminal_write,
             terminal_resize,
@@ -541,7 +628,15 @@ pub fn run() {
             data_folder,
             open_dictation,
             set_ssh_keys,
+            update_tray,
+            quit_app,
         ])
-        .run(tauri::generate_context!())
-        .expect("failed to start Vreno Code");
+        .build(tauri::generate_context!())
+        .expect("failed to start Vreno Code")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                tray::show(_app);
+            }
+        });
 }

@@ -27,6 +27,7 @@ export const ROLES: Record<Role, { label: string; description: string }> = {
 
 export const DEFAULT_ROUTING: Routing = {
   several: false,
+  fallback: false,
   roles: { research: "auto", plan: "auto", code: "auto", review: "off" },
 }
 
@@ -152,6 +153,63 @@ export function pickModel(task: Task, options: Candidate[]): Candidate | null {
         : best,
     null
   )
+}
+
+const SAME_STRENGTH = 15
+const ACCOUNT_PROBLEM =
+  /limit|quota|credit|billing|payment|balance|too many requests|log(ged)?.?in|sign(ed)?.?in|auth(?!or\b)|api.?key|\b(401|402|403|429)\b/i
+
+export function isAccountProblem(error: string | null) {
+  return ACCOUNT_PROBLEM.test(error ?? "")
+}
+
+export function equalModel(
+  failed: ModelRef,
+  catalogs: Record<string, Catalog>,
+  options: Candidate[]
+): Candidate | null {
+  const models = catalogs[failed.providerId]?.models ?? []
+  const known = models.find(({ id }) => id === failed.modelId)
+  const isVague = !known || known.id === "default"
+  const others = isVague ? models.filter(({ id }) => id !== "default") : []
+  const strengths = (others.length ? others : known ? [known] : []).map(
+    strengthOf
+  )
+  if (strengths.length === 0) return null
+  const wanted = strengths.reduce((best, next) =>
+    next.quality + next.coding > best.quality + best.coding ? next : best
+  )
+  const distance = ({ providerId, model }: Candidate) => {
+    const { quality, coding } = strengthOf(model)
+    const gap =
+      (Math.abs(quality - wanted.quality) + Math.abs(coding - wanted.coding)) /
+      2
+    return gap + (providerId === failed.providerId ? 1 : 0)
+  }
+  return options
+    .filter(
+      (option) =>
+        distance(option) <= SAME_STRENGTH &&
+        !(
+          option.providerId === failed.providerId &&
+          option.model.id === failed.modelId
+        )
+    )
+    .reduce<Candidate | null>(
+      (best, option) =>
+        !best || distance(option) < distance(best) ? option : best,
+      null
+    )
+}
+
+export function takeOverPrompt(request: string, work: string, files: string[]) {
+  const notes = [
+    work && `What it wrote so far:\n${work}`,
+    files.length &&
+      `Files it already changed:\n${files.map((file) => `- ${file}`).join("\n")}`,
+  ].filter(Boolean)
+  if (notes.length === 0) return request
+  return `${request}\n\nAnother model started this and had to stop. Check what is already done and carry on from there.\n\n${notes.join("\n\n")}`
 }
 
 export function effortFor(task: Task, { efforts, defaultEffort }: Model) {

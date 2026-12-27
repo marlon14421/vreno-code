@@ -50,7 +50,8 @@ function Frame({
     <section
       aria-label={title}
       data-slot="request-menu"
-      className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm"
+      data-surface="menu"
+      className="flex flex-col gap-2 border bg-card p-3.5 text-sm"
     >
       <div className="flex items-start gap-2 font-medium">
         <Icon className="mt-0.5 size-4 shrink-0" />

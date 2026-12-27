@@ -14,11 +14,14 @@ import {
   classify,
   DEFAULT_ROUTING,
   effortFor,
+  equalModel,
+  isAccountProblem,
   pickModel,
   resolveRole,
   rolesFor,
   STAGE_TITLE,
   stagePrompt,
+  takeOverPrompt,
 } from "@/lib/auto"
 import {
   DEFAULT_EXTENSION_SETTINGS,
@@ -27,9 +30,12 @@ import {
   skillHints,
   withSkill,
 } from "@/lib/extensions"
+import { shouldShowNews } from "@/lib/changelog"
 import { addressOf, hostOf, isRemote } from "@/lib/format"
+import { toLayout } from "@/lib/split"
 import {
   applyEvent,
+  changedFiles,
   finish,
   fromEntries,
   handoff,
@@ -38,6 +44,7 @@ import {
 } from "@/lib/transcript"
 import type {
   AgentEvent,
+  AssistantMessage,
   Catalog,
   Chat,
   ChatEvent,
@@ -58,10 +65,15 @@ import type {
   SavedState,
   Selection,
   Settings,
+  EditorLayout,
+  EditorSettings,
   Skill,
   SshConnection,
+  Tool,
   TurnConfig,
 } from "@/lib/types"
+
+import { version } from "../../package.json"
 
 export type ProviderStatus =
   | { state: "missing" | "checking" | "ready" }
@@ -81,6 +93,7 @@ export type SettingsSection =
   | "skills"
   | "servers"
   | "plugins"
+  | "editor"
   | "tools"
   | "shortcuts"
   | "ssh"
@@ -105,6 +118,8 @@ interface AppState extends SavedState {
   limits: Record<string, Limits>
   mcp: Record<string, McpServer[]>
   activeChatId: string | null
+  promptAddition: { id: number; text: string } | null
+  newsOpen: boolean
   draftProject: string | null
   draftWorkspace: boolean
   draftBase: string | null
@@ -147,6 +162,10 @@ interface AppState extends SavedState {
   ): void
   configure(config: Partial<TurnConfig>): void
   updateSettings(settings: Partial<Settings>): void
+  updateEditor(settings: Partial<EditorSettings>): void
+  updateLayout(layout: Partial<EditorLayout>): void
+  setMode(mode: SavedState["mode"]): void
+  addToPrompt(text: string): void
   showPanel(tab: PanelTab): void
   openSettings(section?: SettingsSection): void
   refreshExtensions(): Promise<void>
@@ -174,8 +193,33 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalFontSize: 13,
   eventEffects: true,
   autoUpdate: true,
+  keepRunning: true,
   eventMotion: true,
   startPage: "http://localhost:3000",
+}
+
+export const DEFAULT_EDITOR: EditorSettings = {
+  colors: "vscode",
+  fontSize: 14,
+  tabSize: 2,
+  typing: "full",
+  autocomplete: true,
+  wordWrap: false,
+  minimap: true,
+  autoSave: false,
+}
+
+const DEFAULT_LAYOUT: EditorLayout = {
+  explorer: 240,
+  chat: 400,
+  terminal: 240,
+  showExplorer: true,
+  showChat: true,
+  showTerminal: false,
+  left: "files",
+  right: "chat",
+  showInfo: true,
+  followAi: false,
 }
 
 const NARROW_PANEL = 288
@@ -196,11 +240,17 @@ export const useApp = create<AppState>((set, get) => ({
   accounts: {},
   routing: DEFAULT_ROUTING,
   sshConnections: [],
+  mode: "chat",
+  editorSettings: DEFAULT_EDITOR,
+  editorLayout: DEFAULT_LAYOUT,
+  openFiles: {},
   providers: [],
   status: {},
   limits: {},
   mcp: {},
   activeChatId: null,
+  promptAddition: null,
+  newsOpen: false,
   draftProject: null,
   draftWorkspace: false,
   draftBase: null,
@@ -227,6 +277,14 @@ export const useApp = create<AppState>((set, get) => ({
     set({
       ...saved,
       settings: { ...DEFAULT_SETTINGS, ...saved?.settings },
+      editorSettings: { ...DEFAULT_EDITOR, ...saved?.editorSettings },
+      editorLayout: { ...DEFAULT_LAYOUT, ...saved?.editorLayout },
+      openFiles: Object.fromEntries(
+        Object.entries(saved?.openFiles ?? {}).map(([root, files]) => [
+          root,
+          toLayout(files),
+        ])
+      ),
       extensionSettings: {
         ...DEFAULT_EXTENSION_SETTINGS,
         ...saved?.extensionSettings,
@@ -237,6 +295,8 @@ export const useApp = create<AppState>((set, get) => ({
         roles: { ...DEFAULT_ROUTING.roles, ...saved?.routing?.roles },
       },
       sshConnections: saved?.sshConnections ?? fromHosts(saved),
+      newsOpen: shouldShowNews(version, saved?.seenVersion, saved === null),
+      seenVersion: version,
     })
     await shareKeys()
     set((state) => ({
@@ -244,6 +304,7 @@ export const useApp = create<AppState>((set, get) => ({
       selection: forNewChat(state, state.selection),
       ready: true,
     }))
+    saveState()
     await get().refreshProviders()
   },
 
@@ -310,6 +371,7 @@ export const useApp = create<AppState>((set, get) => ({
     set((state) => ({
       activeChatId: null,
       draftProject: project === undefined ? state.draftProject : project,
+      ...withChat(state),
       draftWorkspace: false,
       draftBase: null,
       draftEnvironments: [],
@@ -334,7 +396,7 @@ export const useApp = create<AppState>((set, get) => ({
         },
       }))
     }
-    set({ activeChatId: chatId })
+    set((state) => ({ activeChatId: chatId, ...withChat(state) }))
   },
 
   renameChat(chatId, title) {
@@ -575,6 +637,30 @@ export const useApp = create<AppState>((set, get) => ({
     saveState()
   },
 
+  updateEditor(changes) {
+    set((state) => ({
+      editorSettings: { ...state.editorSettings, ...changes },
+    }))
+    saveState()
+  },
+
+  updateLayout(changes) {
+    set((state) => ({ editorLayout: { ...state.editorLayout, ...changes } }))
+    saveStateSoon()
+  },
+
+  setMode(mode) {
+    set({ mode })
+    saveState()
+  },
+
+  addToPrompt(text) {
+    set((state) => ({
+      promptAddition: { id: (state.promptAddition?.id ?? 0) + 1, text },
+      ...withChat(state),
+    }))
+  },
+
   openSettings(settingsSection = "general") {
     set({ settingsOpen: true, settingsSection })
   },
@@ -744,6 +830,8 @@ export const useApp = create<AppState>((set, get) => ({
       history,
       request,
       results: [],
+      tried: [],
+      leftover: null,
     })
     void runStep(chatId)
     return true
@@ -783,6 +871,7 @@ interface Step {
   modelId: string | null
   modelName: string
   effort: string | null
+  replaces?: string
 }
 
 interface Run {
@@ -792,7 +881,13 @@ interface Run {
   history: Message[]
   request: string
   results: { role: Role; text: string }[]
+  tried: string[]
+  leftover: { text: string; files: string[] } | null
 }
+
+const MAX_TRIES = 4
+const REST_TIME = 10 * 60 * 1000
+const resting = new Map<string, number>()
 
 const runs = new Map<string, Run>()
 const sessionProviders = new Map<string, string>()
@@ -828,7 +923,8 @@ export function autoCandidates(
   const usable = state.providers
     .map(({ id }) => id)
     .filter((id) => isUsable(state, id))
-  return candidates(state.catalogs, usable, state.limits)
+  const awake = usable.filter((id) => (resting.get(id) ?? 0) < Date.now())
+  return candidates(state.catalogs, awake.length ? awake : usable, state.limits)
 }
 
 function stepsFor(
@@ -883,7 +979,8 @@ async function runStep(chatId: string) {
   const state = useApp.getState()
   const chat = state.chats.find(({ id }) => id === chatId)
   if (!run || !chat) return
-  const { role, providerId, modelId, modelName, effort } = run.steps[run.index]
+  const { role, providerId, modelId, modelName, effort, replaces } =
+    run.steps[run.index]
   const isSide = role !== null && role !== "code"
   const isReading = role === "research" || role === "plan"
   const key = isSide ? `${chatId}~${role}` : chatId
@@ -905,6 +1002,7 @@ async function runStep(chatId: string) {
           providerId,
           modelName,
           step: role ?? undefined,
+          replaces,
           parts: [],
           status: "running",
           error: null,
@@ -916,7 +1014,10 @@ async function runStep(chatId: string) {
   }))
   saveState()
   saveMessages(chatId)
-  const body = role ? stagePrompt(role, run.request, run.results) : run.request
+  const task = role ? stagePrompt(role, run.request, run.results) : run.request
+  const body = run.leftover
+    ? takeOverPrompt(task, run.leftover.text, run.leftover.files)
+    : task
   const custom = state.customProviders.find(({ id }) => id === providerId)
   const remote = isRemote(chat.cwd)
   const extensions = requestFor(
@@ -961,13 +1062,90 @@ function nextStep(chatId: string) {
   const last = useApp.getState().messages[chatId]?.at(-1)
   const { role } = run.steps[run.index]
   const hasNext = run.index + 1 < run.steps.length
+  if (last?.role === "assistant" && last.status === "failed") {
+    if (takeOver(chatId, run, last)) return
+  }
   if (last?.role !== "assistant" || last.status !== "completed" || !hasNext) {
     runs.delete(chatId)
     return
   }
   if (role) run.results.push({ role, text: plainText(last) })
   run.index += 1
+  run.tried = []
+  run.leftover = null
   void runStep(chatId)
+}
+
+function takeOver(chatId: string, run: Run, failed: AssistantMessage) {
+  const state = useApp.getState()
+  const chat = state.chats.find(({ id }) => id === chatId)
+  const step = run.steps[run.index]
+  const { providerId, modelId, modelName } = step
+  const isAccount = isAccountProblem(failed.error)
+  if (isAccount) resting.set(providerId, Date.now() + REST_TIME)
+  if (!state.routing.fallback || !chat) return false
+  run.tried.push(`${providerId}/${modelId}`)
+  if (isAccount) run.tried.push(providerId)
+  const isLocal = state.accounts[providerId]?.kind === "local"
+  const options = autoCandidates(state).filter(
+    ({ providerId: id, model }) =>
+      !run.tried.includes(id) &&
+      !run.tried.includes(`${id}/${model.id}`) &&
+      (!isLocal || state.accounts[id]?.kind === "local")
+  )
+  const found =
+    run.tried.filter((entry) => entry.includes("/")).length < MAX_TRIES
+      ? equalModel(
+          { providerId, modelId: modelId ?? "" },
+          state.catalogs,
+          options
+        )
+      : null
+  if (!found) {
+    toast.add({
+      type: "error",
+      title: `${modelName} could not finish`,
+      description: "No other connected model of the same strength is free.",
+    })
+    return false
+  }
+  const { model } = found
+  const effort =
+    step.effort && model.efforts.includes(step.effort)
+      ? step.effort
+      : effortFor(step.role ?? classify(run.request), model)
+  const known = run.leftover
+  run.leftover = {
+    text: [known?.text, plainText(failed)]
+      .filter((text) => text && text !== failed.error)
+      .join("\n\n"),
+    files: [
+      ...new Set([
+        ...(known?.files ?? []),
+        ...changedFiles([failed]).map(({ path }) => path),
+      ]),
+    ],
+  }
+  run.steps[run.index] = {
+    ...step,
+    providerId: found.providerId,
+    modelId: model.id,
+    modelName: model.name,
+    effort,
+    replaces: modelName,
+  }
+  if (chat.providerId !== AUTO) {
+    updateChat(chatId, {
+      providerId: found.providerId,
+      config: { ...chat.config, model: model.id, effort },
+    })
+  }
+  toast.add({
+    title: `${model.name} takes over`,
+    description: `${modelName} ${isAccount ? "is not available right now" : "stopped with an error"}.`,
+  })
+  void runStep(chatId)
+  return true
 }
 
 async function loadChat(chatId: string): Promise<Message[]> {
@@ -1167,6 +1345,14 @@ export function useSelection() {
   return chat ?? draft
 }
 
+function withChat({
+  mode,
+  editorLayout,
+}: Pick<AppState, "mode" | "editorLayout">): Partial<AppState> {
+  if (mode !== "code") return {}
+  return { editorLayout: { ...editorLayout, showChat: true, right: "chat" } }
+}
+
 function titleFrom(text: string) {
   const line = text.trim().split("\n")[0]
   return line.length > 60 ? `${line.slice(0, 57)}…` : line
@@ -1269,6 +1455,16 @@ function enqueue(event: ChatEvent) {
   setTimeout(once, 50)
 }
 
+type ToolListener = (chatId: string, tool: Tool) => void
+const toolListeners = new Set<ToolListener>()
+
+export function onTool(listener: ToolListener) {
+  toolListeners.add(listener)
+  return () => {
+    toolListeners.delete(listener)
+  }
+}
+
 function flush() {
   const events = queue.map(({ chatId: key, event }) => {
     const [chatId] = key.split("~")
@@ -1307,6 +1503,9 @@ function flush() {
     else saveMessagesSoon(chatId)
   }
   for (const { chatId, event, isActive } of events) {
+    if (event.type === "tool" && isActive) {
+      for (const listener of toolListeners) listener(chatId, event.tool)
+    }
     if (event.type === "turnDone" && isActive) nextStep(chatId)
   }
   if (finished.size) {
@@ -1371,7 +1570,7 @@ function saveMessages(chatId: string) {
 
 let stateTimer: ReturnType<typeof setTimeout> | undefined
 
-function saveStateSoon() {
+export function saveStateSoon() {
   clearTimeout(stateTimer)
   stateTimer = setTimeout(saveState, 500)
 }
@@ -1389,6 +1588,11 @@ const SAVED = [
   "accounts",
   "routing",
   "sshConnections",
+  "mode",
+  "editorSettings",
+  "editorLayout",
+  "openFiles",
+  "seenVersion",
 ] as const satisfies readonly (keyof SavedState)[]
 
 function saveState() {

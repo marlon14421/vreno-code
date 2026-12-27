@@ -61,7 +61,7 @@ export function ChatView() {
       {chatId ? <Conversation key={chatId} chatId={chatId} /> : <Welcome />}
       <div
         data-slot="prompt-area"
-        className="mx-auto w-full max-w-3xl px-4 pb-4"
+        className="mx-auto w-full max-w-3xl px-2 pb-2"
       >
         <Permissions chatId={chatId} />
         <Composer key={chatId ?? "new"} />
@@ -80,7 +80,7 @@ function Conversation({ chatId }: { chatId: string }) {
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller>
           <MessageScrollerViewport>
-            <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-6">
+            <MessageScrollerContent className="mx-auto w-full max-w-3xl px-5 pt-6 pb-4">
               {messages?.map((message) => (
                 <MessageScrollerItem
                   key={message.id}
@@ -157,6 +157,7 @@ const AssistantRow = memo(function AssistantRow({
             {message.step && (
               <Badge variant="outline">{ROLES[message.step].label}</Badge>
             )}
+            {message.replaces && <span>took over from {message.replaces}</span>}
           </div>
           {summary.label && (
             <div className="flex items-center gap-2 font-medium">
@@ -228,7 +229,7 @@ function Permissions({ chatId }: { chatId: string | null }) {
   )
   if (!request) return null
   return (
-    <div className="pb-3">
+    <div className="pb-2">
       <RequestMenu key={request.requestId} request={request} />
     </div>
   )

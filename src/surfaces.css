@@ -1,0 +1,185 @@
+/**
+ * Large surfaces of the window. Title bar and sidebars form one calm frame. Chat, editor and
+ * other work areas lie on it with round corners. Inside the window, fills take the place of
+ * borders. Popups, menus and the settings are drawn outside of it and keep their borders.
+ *
+ * Corners inside each other share one center: the radius of an inner part is the radius of the
+ * surface minus the space between them.
+ */
+
+:root {
+  --divider: var(--border);
+  --selected: color-mix(in oklab, var(--primary) 24%, transparent);
+  --surface-radius: 1.5rem;
+  --surface-inset: 0.5rem;
+  --part-radius: calc(var(--surface-radius) - var(--surface-inset));
+}
+
+[data-slot="sidebar-wrapper"] {
+  --border: transparent;
+  --input: transparent;
+  --sidebar-border: transparent;
+  --tint: color-mix(in oklab, var(--foreground) 40%, var(--primary));
+  --fill: color-mix(in oklab, var(--tint) 8%, transparent);
+  --fill-hover: color-mix(in oklab, var(--tint) 14%, transparent);
+}
+
+[data-slot="surface"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--surface-radius);
+  background: var(--background);
+}
+
+[data-slot="surface"]:has([data-slot="chat-area"]) {
+  background-image: var(--glow, none);
+}
+
+[data-slot="sidebar-wrapper"]
+  :is(
+    [data-slot="prompt-area"] > [data-slot="input-group"],
+    [data-slot="textarea"],
+    [data-slot="input"],
+    [class~="border-border"],
+    [class~="bg-secondary"][data-slot="button"],
+    [data-surface="card"]
+  ) {
+  background-color: var(--fill);
+}
+
+[data-slot="sidebar-wrapper"]
+  [data-slot="button"]:is(
+    [class~="border-border"],
+    [class~="bg-secondary"],
+    [class~="hover:bg-muted"]
+  ):is(:hover, [aria-expanded="true"]) {
+  background-color: var(--fill-hover);
+}
+
+[data-slot="sidebar-wrapper"]
+  [data-slot="prompt-area"]
+  > [data-slot="input-group"] {
+  border-color: transparent;
+  border-radius: var(--part-radius);
+  box-shadow: none;
+}
+
+[data-slot="sidebar-wrapper"]
+  :is([data-surface], [data-slot="tabs-list"], [data-slot="textarea"]) {
+  border-radius: var(--part-radius);
+}
+
+[data-slot="sidebar-wrapper"] [data-slot="tabs-trigger"] {
+  border-radius: calc(var(--part-radius) - 3px);
+}
+
+[data-slot="sidebar-wrapper"] [data-slot="switch"][data-unchecked] {
+  background-color: color-mix(in oklab, var(--tint) 32%, transparent);
+}
+
+[data-slot="tabs-trigger"][data-active],
+[data-slot="toggle-group-item"][aria-pressed="true"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.dark [data-slot="tabs-trigger"][data-active] {
+  border-color: transparent;
+}
+
+[data-slot="button"][aria-pressed="true"],
+[data-slot="sidebar-menu-button"][data-active],
+[data-slot="sidebar-menu-sub-button"][data-active],
+[data-selected="true"],
+[role="treeitem"][aria-selected="true"] {
+  background-color: var(--selected);
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.drop-area {
+  position: fixed;
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--primary) 26%, transparent);
+  transition:
+    left 90ms ease-out,
+    top 90ms ease-out,
+    width 90ms ease-out,
+    height 90ms ease-out;
+}
+
+.drop-area[data-drop="tab"] {
+  border-radius: 2px;
+  background: var(--primary);
+  transition: none;
+}
+
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.tip {
+  position: fixed;
+  z-index: 100;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 1rem));
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
+  font-size: 0.75rem;
+  line-height: 1.15rem;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: tip 130ms ease-out;
+}
+
+.tip-rich {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.8rem;
+}
+
+.tip::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--tip-arrow) - 5px);
+  width: 9px;
+  height: 9px;
+  border: solid var(--border);
+  border-width: 0 1px 1px 0;
+  border-bottom-right-radius: 2px;
+  background: var(--popover);
+}
+
+.tip[data-side="top"]::after {
+  bottom: -5px;
+  transform: rotate(45deg);
+}
+
+.tip[data-side="bottom"]::after {
+  top: -5px;
+  transform: rotate(225deg);
+}
+
+@keyframes tip {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    animation: none;
+  }
+}
+
+[data-slot="sidebar-wrapper"] :is([data-surface="menu"], .markdown table) {
+  --border: var(--divider);
+}

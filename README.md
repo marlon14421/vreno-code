@@ -84,6 +84,8 @@ The app looks for new versions on GitHub, downloads them in the background and c
 - **Automatic discovery.** Installed agents show up on their own, with their models, effort levels and usage limits.
 - **Your own providers.** Add any server with an OpenAI compatible interface, such as OpenAI, OpenRouter, Z.ai, Ollama or LM Studio. A built-in agent gives these models files, commands, skills and MCP servers.
 - **Auto.** Picks a connected model for each message, or lets several models share the work: one researches, one plans, one writes the code, one reviews.
+- **Fallback.** Turn it on below the message. If a model fails or reaches its limit, an equally strong connected model carries on with the same task.
+- **Keeps working in the background.** Closing the window leaves the app next to the clock. Its menu shows the version, running agents and limits, and is the place to quit.
 - **One chat for all agents.** Switch the agent or model in the middle of a chat. The conversation so far is handed over.
 - **Your old chats.** Sync the chats you started in Claude Code, Codex and other agents and continue them here.
 
@@ -96,6 +98,16 @@ The app looks for new versions on GitHub, downloads them in the background and c
 - **SSH.** Save several connections with your SSH keys, a certain key file or a password. Agents, commands and files then run on the other computer.
 - **Files, terminal and browser.** Browse the project, use a real shell and preview your app without leaving the window.
 
+### Code mode
+
+- **A real editor.** Switch from Chat to Code in the title bar. The editor engine and the code colors are the ones of VS Code, with tabs, search, minimap and several cursors. Drag a tab to an edge to split the editor.
+- **AI next to your code.** The chat stays on the right, with the changes of the agent and a browser. A small box at the bottom left shows the model, its context and your limits. Add a file or the selected lines to the chat with `Ctrl` `L`.
+- **AI Tracker.** Turn it on in the sidebar and the editor follows the AI while it writes. It switches to the written file, types every change live with a pointer and the name of the model, and keeps only that file open.
+- **Autocomplete.** Knows types and functions across the files of TypeScript and JavaScript projects, understands HTML, CSS and JSON, and suggests known words in every other language.
+- **Git.** Stage, compare, commit, push and pull.
+- **Safe with agents.** Changes of an agent appear in the open file. If you have unsaved changes, the app asks instead of overwriting anything.
+- **Made to your taste.** Six sets of code colors, a gliding cursor with fading letters, text size, automatic saving and more in Settings, Editor.
+
 ### Extensions
 
 - **Skills, MCP servers and plugins in one place.** Those of all agents are found automatically.
@@ -106,9 +118,13 @@ The app looks for new versions on GitHub, downloads them in the background and c
 
 - **Nine designs.** Standard, Winter, Blossom, Summer, Autumn, Forest, Ocean, Lavender and Mocha, each in light and dark. Winter is an event design with falling snow.
 - **Dictation.** On Windows, the microphone in the prompt box opens the voice typing of the system.
-- **Lightweight.** A Rust backend, the web view of your system and one process per running agent. The Windows installer is about 5 MB.
+- **Lightweight.** A Rust backend, the web view of your system and one process per running agent. The Windows installer is about 8 MB.
 
 ## Screenshots
+
+**Code mode with the AI chat next to the editor**
+
+<img src="docs/images/code.webp" alt="Code mode with file tree, editor and AI chat" width="900">
 
 **Approve every command yourself**
 
@@ -208,6 +224,10 @@ On macOS, use Command instead of Ctrl.
 | Search chats | `Ctrl` `K` |
 | Settings | `Ctrl` `,` |
 | Toggle the sidebar | `Ctrl` `B` |
+| Switch between chat and code | `Ctrl` `E` |
+| Open a file, in code mode | `Ctrl` `P` |
+| Toggle the terminal, in code mode | `Ctrl` `J` |
+| Add code to the chat | `Ctrl` `L` |
 | Stop the agent | `Esc` |
 | Pick a skill | `/` |
 | Mention a file, folder or chat | `@` |
@@ -247,6 +267,8 @@ flowchart LR
 | `src-tauri/src/agents/` | One driver per protocol, written as testable state machines |
 | `src-tauri/src/extensions.rs` | Finds skills, MCP servers and plugins |
 | `src-tauri/src/skills.rs`, `servers.rs`, `plugins.rs` | Adds and removes skills, MCP servers and plugins |
+| `src/components/editor/` | Code mode with the editor, file tree and Git |
+| `src-tauri/src/files.rs`, `git.rs` | Files and source control for the code mode |
 | `src-tauri/src/project.rs`, `environment.rs` | Branches, workspaces, file list and environments |
 | `src-tauri/src/native/` | Built-in agent for custom providers |
 | `src-tauri/src/store.rs`, `keys.rs` | Local database and API keys |

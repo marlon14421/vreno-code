@@ -8,10 +8,13 @@ import {
   candidates,
   classify,
   DEFAULT_ROUTING,
+  equalModel,
+  isAccountProblem,
   pickModel,
   resolveRole,
   rolesFor,
   stagePrompt,
+  takeOverPrompt,
 } from "@/lib/auto"
 import type { Catalog, Model, Routing } from "@/lib/types"
 
@@ -72,6 +75,48 @@ describe("model choice", () => {
     const gone = { providerId: "x", modelId: "y" }
     expect(resolveRole("code", gone, all)).not.toBeNull()
     expect(resolveRole("review", "off", all)).toBeNull()
+  })
+})
+
+describe("fallback", () => {
+  const next = (providerId: string, modelId: string, options = all) =>
+    equalModel({ providerId, modelId }, catalogs, options)?.model.id
+
+  it("finds a model of the same strength, first at another provider", () => {
+    expect(next("claude", "Opus 5.5")).toBe("GPT-6.3-Astra")
+    expect(next("claude", "Sonnet 5.5")).toBe("GPT-6.2-Sol")
+    expect(next("claude", "Haiku 5.5")).toBe("GPT-6 Luna")
+    expect(next("codex", "GPT-6.3-Astra")).toBe("Opus 5.5")
+  })
+
+  it("treats a vague default as the best model of its provider", () => {
+    const codex = all.filter(({ providerId }) => providerId === "codex")
+    expect(next("claude", "default", codex)).toBe("GPT-6.3-Astra")
+  })
+
+  it("never falls back to a much weaker model", () => {
+    const weak = all.filter(({ model: { id } }) => /Haiku|Luna/.test(id))
+    expect(next("claude", "Opus 5.5", weak)).toBeUndefined()
+  })
+
+  it("knows problems that affect every model of a provider", () => {
+    for (const error of [
+      "Not logged in",
+      "HTTP 429",
+      "You've hit your weekly limit",
+      "Invalid API key",
+    ]) {
+      expect(isAccountProblem(error)).toBe(true)
+    }
+    expect(isAccountProblem("The author of this file is unknown")).toBe(false)
+    expect(isAccountProblem(null)).toBe(false)
+  })
+
+  it("hands over what was already done", () => {
+    expect(takeOverPrompt("Do it", "", [])).toBe("Do it")
+    const prompt = takeOverPrompt("Do it", "Half done", ["a.ts"])
+    expect(prompt).toContain("Half done")
+    expect(prompt).toContain("- a.ts")
   })
 })
 

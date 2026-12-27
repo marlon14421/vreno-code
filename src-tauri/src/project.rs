@@ -16,7 +16,7 @@ use std::time::Duration;
 const MAX_FILES: usize = 20_000;
 const MAX_BRANCHES: usize = 200;
 const ONLINE_TIMEOUT: Duration = Duration::from_secs(60);
-const NOT_HOSTED: &str = "This project is not connected to GitHub or another server";
+pub const NOT_HOSTED: &str = "This project is not connected to GitHub or another server";
 
 pub const REMOTE_FILES: &str = "{ git ls-files -co --exclude-standard 2>/dev/null || \
     find . -type f -not -path '*/.git/*' -not -path '*/node_modules/*' | sed 's|^\\./||'; } | head -n 20000";
@@ -85,7 +85,7 @@ pub async fn fetch_branch(project: &str, branch: &str, switch: bool) -> Result<S
     Ok(reference)
 }
 
-async fn online(project: &str, args: &[&str]) -> Result<String, String> {
+pub async fn online(project: &str, args: &[&str]) -> Result<String, String> {
     if let Some(remote) = Remote::parse(project) {
         let words: Vec<String> = args.iter().map(|arg| quote(arg)).collect();
         return remote.output(&format!("GIT_TERMINAL_PROMPT=0 git {}", words.join(" "))).await;
@@ -98,10 +98,13 @@ async fn online(project: &str, args: &[&str]) -> Result<String, String> {
     }
     let process = Process::spawn(&git, &args, project, &environment).map_err(|error| error.to_string())?;
     let finished = process.finish(None, ONLINE_TIMEOUT).await?;
-    if finished.code == Some(0) { Ok(finished.stdout) } else { Err(finished.stderr) }
+    if finished.code == Some(0) {
+        return Ok(finished.stdout);
+    }
+    Err(if finished.stderr.is_empty() { finished.stdout.trim().into() } else { finished.stderr })
 }
 
-fn origin(remotes: &str) -> Option<(String, String)> {
+pub fn origin(remotes: &str) -> Option<(String, String)> {
     let mut lines = remotes.lines().filter_map(|line| line.split_once('\t'));
     let first = lines.clone().next();
     let (name, address) = lines.find(|(name, _)| *name == "origin").or(first)?;

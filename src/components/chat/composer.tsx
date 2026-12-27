@@ -18,6 +18,7 @@ import {
 
 import { DictateButton } from "@/components/chat/dictate-button"
 import { EffortPicker } from "@/components/chat/effort-picker"
+import { FallbackButton } from "@/components/chat/fallback-button"
 import { iconForFile, LanguageIcon } from "@/components/chat/language-icon"
 import { ProjectBar } from "@/components/chat/project-bar"
 import {
@@ -84,6 +85,24 @@ export function Composer() {
   const [active, setActive] = useState(0)
   const [dismissed, setDismissed] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
+  useEffect(
+    () =>
+      useApp.subscribe(({ promptAddition }, before) => {
+        if (!promptAddition || promptAddition === before.promptAddition) return
+        setText((known) =>
+          known && !/\s$/.test(known)
+            ? `${known} ${promptAddition.text}`
+            : known + promptAddition.text
+        )
+        requestAnimationFrame(() => {
+          const field = input.current
+          field?.focus()
+          field?.setSelectionRange(field.value.length, field.value.length)
+        })
+      }),
+    []
+  )
+
   const canSend = (text.trim().length > 0 || skill !== null) && !running
 
   const replaceText = (next: string, position: number) => {
@@ -236,7 +255,7 @@ export function Composer() {
         onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
         onKeyDown={onKeyDown}
       />
-      <InputGroupAddon align="block-end" className="gap-1">
+      <InputGroupAddon align="block-end" className="@container flex-wrap gap-1">
         <InputGroupButton
           size="icon-xs"
           aria-label="Attach files"
@@ -247,29 +266,31 @@ export function Composer() {
         <ModelPicker />
         <EffortPicker />
         <PermissionMenu />
-        <span className="ml-auto" />
-        <DictateButton onFocus={() => input.current?.focus()} />
-        {running ? (
-          <InputGroupButton
-            variant="default"
-            size="icon-xs"
-            aria-label="Stop the agent"
-            onClick={interrupt}
-          >
-            <SquareIcon className="fill-current" />
-          </InputGroupButton>
-        ) : (
-          <InputGroupButton
-            variant="default"
-            size="icon-xs"
-            className="aria-disabled:opacity-40"
-            aria-label="Send"
-            aria-disabled={!canSend}
-            onClick={() => void submit()}
-          >
-            <ArrowUpIcon />
-          </InputGroupButton>
-        )}
+        <FallbackButton />
+        <span className="ml-auto flex items-center gap-1">
+          <DictateButton onFocus={() => input.current?.focus()} />
+          {running ? (
+            <InputGroupButton
+              variant="default"
+              size="icon-xs"
+              aria-label="Stop the agent"
+              onClick={interrupt}
+            >
+              <SquareIcon className="fill-current" />
+            </InputGroupButton>
+          ) : (
+            <InputGroupButton
+              variant="default"
+              size="icon-xs"
+              className="aria-disabled:opacity-40"
+              aria-label="Send"
+              aria-disabled={!canSend}
+              onClick={() => void submit()}
+            >
+              <ArrowUpIcon />
+            </InputGroupButton>
+          )}
+        </span>
       </InputGroupAddon>
     </InputGroup>
   )

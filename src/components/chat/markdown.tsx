@@ -56,8 +56,8 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
     toast.add({ type: "success", title: "Copied" })
   }
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <div className="flex items-center gap-2 border-b py-1 pr-1 pl-3 text-xs text-muted-foreground">
+    <div data-surface="card" className="overflow-hidden">
+      <div className="flex items-center gap-2 pt-1.5 pr-1.5 pl-3.5 text-xs text-muted-foreground">
         <LanguageIcon icon={iconForLanguage(language)} />
         {language}
         <Button

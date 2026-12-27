@@ -27,8 +27,10 @@ cargo test
 
 Only maintainers can do this. It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, which signs the updates.
 
+First describe the new version at the top of `CHANGELOG.md`. The app shows this text after the update, and the release uses it too. Commit it, then run:
+
 ```sh
-npm version 0.2.0
+npm version 0.1.1
 git push --follow-tags
 ```
 

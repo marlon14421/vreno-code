@@ -23,7 +23,11 @@
 
 [data-effects="winter"] [data-slot="sidebar-inner"],
 [data-effects="winter"] [data-slot="side-panel"] {
-  background: color-mix(in oklab, var(--sidebar) 80%, transparent);
+  background: transparent;
+}
+
+[data-effects="winter"] [data-slot="surface"] {
+  background: color-mix(in oklab, var(--background) 62%, transparent);
 }
 
 [data-effects="winter"] [data-slot="prompt-area"] {
@@ -40,7 +44,7 @@
   > [data-slot="input-group"]::before {
   content: "";
   position: absolute;
-  inset: -8px 5px auto;
+  inset: -8px 15px auto;
   height: 14px;
   pointer-events: none;
   background: var(--snow-cover);
@@ -48,15 +52,12 @@
     0 0 / 240px 14px repeat-x;
 }
 
-[data-effects="winter"] [data-slot="chat-area"] {
-  position: relative;
-}
-
-[data-effects="winter"] [data-slot="chat-area"]::before {
+[data-effects="winter"]
+  [data-slot="surface"]:not(:has([role="tablist"]), [data-plain])::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  z-index: 5;
+  z-index: -1;
   height: 26px;
   opacity: 0.7;
   pointer-events: none;
@@ -64,8 +65,17 @@
     var(--snow-cover),
     color-mix(in oklab, var(--snow-cover) 25%, transparent)
   );
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='26'%3E%3Cpath d='M0 0H360V3h-3l-2.5 12-2.5-12h-1l-2 16-2-16h-1l-3 16-3-16h-1l-2.5 5-2.5-5h-1l-3.5 12-3.5-12h-1l-2.5 5-2.5-5h-5l-2 16-2-16h-1l-2.5 21-2.5-21h-1l-3.5 5-3.5-5h-2l-2 16-2-16h-2l-3 12-3-12h-2l-2 16-2-16h-3l-2.5 5-2.5-5h-2l-3 5-3-5h-1l-2 16-2-16h-2l-3.5 21-3.5-21h-5l-3 12-3-12h-5l-3 9-3-9h-2l-2.5 21-2.5-21h-2l-2 16-2-16h-3l-3.5 9-3.5-9h-5l-3 16-3-16h-1l-2 16-2-16h-5l-2.5 9-2.5-9h-2l-3.5 12-3.5-12h-1l-2 16-2-16h-3l-3 21-3-21h-3l-3.5 16-3.5-16h-5l-2 5-2-5h-3l-3.5 21-3.5-21h-1l-2 21-2-21h-3l-3.5 9-3.5-9h-5l-3 5-3-5h-5l-3 7-3-7h-1l-3.5 5-3.5-5h-2l-3 7-3-7h-2l-3.5 12-3.5-12h-5l-2 7-2-7h-5l-3.5 16-3.5-16h-3l-2.5 12-2.5-12h-3l-3.5 9-3.5-9h-5l-2.5 7-2.5-7H0z'/%3E%3C/svg%3E")
-    0 0 / 360px 26px repeat-x;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='26'%3E%3Cpath d='M0 0H360V3h-3l-2.5 12-2.5-12h-1l-2 16-2-16h-1l-3 16-3-16h-1l-2.5 5-2.5-5h-1l-3.5 12-3.5-12h-1l-2.5 5-2.5-5h-5l-2 16-2-16h-1l-2.5 21-2.5-21h-1l-3.5 5-3.5-5h-2l-2 16-2-16h-2l-3 12-3-12h-2l-2 16-2-16h-3l-2.5 5-2.5-5h-2l-3 5-3-5h-1l-2 16-2-16h-2l-3.5 21-3.5-21h-5l-3 12-3-12h-5l-3 9-3-9h-2l-2.5 21-2.5-21h-2l-2 16-2-16h-3l-3.5 9-3.5-9h-5l-3 16-3-16h-1l-2 16-2-16h-5l-2.5 9-2.5-9h-2l-3.5 12-3.5-12h-1l-2 16-2-16h-3l-3 21-3-21h-3l-3.5 16-3.5-16h-5l-2 5-2-5h-3l-3.5 21-3.5-21h-1l-2 21-2-21h-3l-3.5 9-3.5-9h-5l-3 5-3-5h-5l-3 7-3-7h-1l-3.5 5-3.5-5h-2l-3 7-3-7h-2l-3.5 12-3.5-12h-5l-2 7-2-7h-5l-3.5 16-3.5-16h-3l-2.5 12-2.5-12h-3l-3.5 9-3.5-9h-5l-2.5 7-2.5-7H0z'/%3E%3C/svg%3E")
+      0 0 / 360px 26px repeat-x,
+    linear-gradient(
+      90deg,
+      transparent,
+      #000 3rem,
+      #000 calc(100% - 3rem),
+      transparent
+    );
+  mask-composite: intersect;
 }
 
 [data-motion="on"][data-effects="winter"] .winter-fir {
@@ -74,7 +84,8 @@
   animation: winter-sway 5s ease-in-out infinite alternate;
 }
 
-[data-motion="on"][data-effects="winter"] [data-slot="chat-area"]::before {
+[data-motion="on"][data-effects="winter"]
+  [data-slot="surface"]:not(:has([role="tablist"]), [data-plain])::before {
   transform-origin: top;
   animation:
     winter-freeze 2.5s ease-out,

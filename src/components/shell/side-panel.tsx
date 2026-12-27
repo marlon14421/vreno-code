@@ -55,7 +55,7 @@ export function SidePanel() {
       aria-label="Side panel"
       style={{ width }}
       data-slot="side-panel"
-      className="relative hidden max-w-[calc(100%-24rem)] shrink-0 border-l bg-sidebar lg:block"
+      className="relative hidden max-w-[calc(100%-24rem)] shrink-0 lg:block"
     >
       <ResizeHandle />
       <Tabs
@@ -63,7 +63,7 @@ export function SidePanel() {
         onValueChange={(next: PanelTab) => showPanel(next)}
         className="h-full gap-0"
       >
-        <div className="border-b p-2">
+        <div className="pb-2">
           <TabsList className="w-full">
             {TABS.map(({ id, label, icon: Icon }) => (
               <TabsTrigger
@@ -90,11 +90,14 @@ export function SidePanel() {
         <TabsContent value="changes" className="min-h-0">
           <ScrollArea className="h-full">
             {files.length === 0 ? (
-              <p className="p-4 text-xs text-muted-foreground">
+              <p className="px-3 py-2 text-xs text-muted-foreground">
                 Files the agent changes in this chat show up here.
               </p>
             ) : (
-              <div className="flex flex-col divide-y border-b">
+              <div
+                data-surface="card"
+                className="flex flex-col overflow-hidden py-1"
+              >
                 {files.map((file) => (
                   <FileRow key={file.path} file={file} cwd={folder ?? ""} />
                 ))}
@@ -131,7 +134,7 @@ function ResizeHandle() {
       aria-orientation="vertical"
       aria-valuenow={width}
       tabIndex={0}
-      className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize outline-none hover:bg-ring/30 focus-visible:bg-ring/50"
+      className="absolute inset-y-0 -left-2 z-10 w-2 cursor-col-resize outline-none hover:bg-ring/30 focus-visible:bg-ring/50"
       onPointerDown={(event) => {
         const panel = event.currentTarget.parentElement
         event.currentTarget.setPointerCapture(event.pointerId)

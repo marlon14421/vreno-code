@@ -58,11 +58,20 @@
     "allow-switch-branch",
     "allow-hosted-branches",
     "allow-fetch-branch",
+    "allow-git-status",
+    "allow-git-original",
+    "allow-git-commit",
+    "allow-git-act",
     "allow-create-workspace",
     "allow-remove-workspace",
     "allow-scan-extensions",
     "allow-list-folder",
     "allow-read-file",
+    "allow-write-file",
+    "allow-create-entry",
+    "allow-rename-entry",
+    "allow-delete-entry",
+    "allow-file-times",
     "allow-terminal-open",
     "allow-terminal-write",
     "allow-terminal-resize",
@@ -73,6 +82,8 @@
     "allow-browser-act",
     "allow-data-folder",
     "allow-open-dictation",
-    "allow-set-ssh-keys"
+    "allow-set-ssh-keys",
+    "allow-update-tray",
+    "allow-quit-app"
   ]
 }

@@ -4,6 +4,7 @@
 
 import { useState } from "react"
 import {
+  CodeIcon,
   type LucideIcon,
   BlocksIcon,
   BotIcon,
@@ -70,7 +71,12 @@ import { backend } from "@/lib/api"
 import { MODES } from "@/lib/format"
 import { isMac } from "@/lib/platform"
 import { DEFAULT_SETTINGS, type SettingsSection, useApp } from "@/lib/store"
-import type { SendKey, Settings, SshConnection } from "@/lib/types"
+import type {
+  SendKey,
+  Settings,
+  SshConnection,
+  TypingAnimation,
+} from "@/lib/types"
 import { useUpdates } from "@/lib/updates"
 
 import { version } from "../../../package.json"
@@ -82,6 +88,7 @@ const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon }[] = [
   { id: "skills", label: "Skills", icon: WandSparklesIcon },
   { id: "servers", label: "MCP servers", icon: BlocksIcon },
   { id: "plugins", label: "Plugins", icon: PuzzleIcon },
+  { id: "editor", label: "Editor", icon: CodeIcon },
   { id: "tools", label: "Tools", icon: SquareTerminalIcon },
   { id: "ssh", label: "SSH", icon: ServerIcon },
   { id: "shortcuts", label: "Shortcuts", icon: KeyboardIcon },
@@ -141,6 +148,9 @@ export function SettingsDialog() {
             </TabsContent>
             <TabsContent value="plugins">
               <PluginList />
+            </TabsContent>
+            <TabsContent value="editor">
+              <Editor />
             </TabsContent>
             <TabsContent value="tools">
               <Tools />
@@ -306,6 +316,17 @@ function General() {
           onChange={(sendKey) => update({ sendKey })}
         />
       </Setting>
+      <Setting
+        id="keep-running"
+        label="Keep running in the background"
+        description="Closing the window hides it. The icon next to the clock opens it again or quits the app."
+      >
+        <Switch
+          id="keep-running"
+          checked={settings.keepRunning}
+          onCheckedChange={(keepRunning) => update({ keepRunning })}
+        />
+      </Setting>
     </FieldGroup>
   )
 }
@@ -341,6 +362,101 @@ function Agents() {
           onCheckedChange={(showThoughts) => update({ showThoughts })}
         />
       </Setting>
+    </FieldGroup>
+  )
+}
+
+const COLORS = [
+  { value: "vscode", label: "VS Code" },
+  { value: "github", label: "GitHub" },
+  { value: "one", label: "One" },
+  { value: "catppuccin", label: "Catppuccin" },
+  { value: "nightOwl", label: "Night Owl" },
+  { value: "vitesse", label: "Vitesse" },
+]
+
+const TYPING: { value: TypingAnimation; label: string }[] = [
+  { value: "full", label: "Cursor and letters" },
+  { value: "cursor", label: "Cursor only" },
+  { value: "off", label: "Off" },
+]
+
+const EDITOR_SWITCHES = [
+  [
+    "autocomplete",
+    "Autocomplete",
+    "Suggests words, functions and types while you type.",
+  ],
+  ["autoSave", "Save automatically", "Saves a moment after you stop typing."],
+  ["wordWrap", "Wrap long lines", "Shows long lines without scrolling."],
+  ["minimap", "Minimap", "Shows a small overview of the file on the right."],
+] as const
+
+const sizes = (values: number[], unit: string) =>
+  values.map((size) => ({ value: String(size), label: `${size} ${unit}` }))
+
+function Editor() {
+  const settings = useApp((state) => state.editorSettings)
+  const update = useApp((state) => state.updateEditor)
+  return (
+    <FieldGroup>
+      <Setting
+        id="colors"
+        label="Code colors"
+        description="Each one has a light and a dark version."
+      >
+        <Choice
+          id="colors"
+          value={settings.colors}
+          options={COLORS}
+          onChange={(colors) => update({ colors })}
+        />
+      </Setting>
+      <Setting
+        id="typing"
+        label="Typing animation"
+        description="Lets the cursor glide and new letters fade in."
+      >
+        <Choice
+          id="typing"
+          value={settings.typing}
+          options={TYPING}
+          onChange={(typing) => update({ typing })}
+        />
+      </Setting>
+      <Setting
+        id="editor-size"
+        label="Text size"
+        description="Size of the code in the editor."
+      >
+        <Choice
+          id="editor-size"
+          value={String(settings.fontSize)}
+          options={sizes([12, 13, 14, 15, 16, 18, 20], "px")}
+          onChange={(size) => update({ fontSize: Number(size) })}
+        />
+      </Setting>
+      <Setting
+        id="tab-size"
+        label="Tab size"
+        description="Used when a file does not show its own."
+      >
+        <Choice
+          id="tab-size"
+          value={String(settings.tabSize)}
+          options={sizes([2, 4, 8], "spaces")}
+          onChange={(size) => update({ tabSize: Number(size) })}
+        />
+      </Setting>
+      {EDITOR_SWITCHES.map(([name, label, description]) => (
+        <Setting key={name} id={name} label={label} description={description}>
+          <Switch
+            id={name}
+            checked={settings[name]}
+            onCheckedChange={(on) => update({ [name]: on })}
+          />
+        </Setting>
+      ))}
     </FieldGroup>
   )
 }
@@ -454,6 +570,11 @@ function Shortcuts() {
     ["Search chats", `${modifier} K`],
     ["Settings", `${modifier} ,`],
     ["Toggle sidebar", `${modifier} B`],
+    ["Switch between chat and code", `${modifier} E`],
+    ["Open a file", `${modifier} P`],
+    ["Save a file", `${modifier} S`],
+    ["Add code to the chat", `${modifier} L`],
+    ["Toggle the terminal", `${modifier} J`],
     ["Send message", sendKey === "enter" ? "Enter" : `${modifier} Enter`],
     ["New line", sendKey === "enter" ? "Shift Enter" : "Enter"],
     ["Stop the agent", "Esc"],

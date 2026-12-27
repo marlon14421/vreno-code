@@ -141,6 +141,7 @@ export type RoleChoice = ModelRef | "auto" | "off"
 
 export interface Routing {
   several: boolean
+  fallback: boolean
   roles: Record<Role, RoleChoice>
 }
 
@@ -224,6 +225,7 @@ export interface AssistantMessage {
   providerId: string
   modelName: string
   step?: Role
+  replaces?: string
   parts: Part[]
   status: "running" | TurnStatus
   error: string | null
@@ -267,6 +269,7 @@ export interface Settings {
   terminalFontSize: number
   eventEffects: boolean
   autoUpdate: boolean
+  keepRunning: boolean
   eventMotion: boolean
   startPage: string
 }
@@ -339,6 +342,81 @@ export interface FolderEntry {
 export interface TextFile {
   text: string
   truncated: boolean
+  writable: boolean
+  stamp: string
+}
+
+export type TypingAnimation = "off" | "cursor" | "full"
+
+export interface EditorSettings {
+  colors: string
+  fontSize: number
+  tabSize: number
+  typing: TypingAnimation
+  autocomplete: boolean
+  wordWrap: boolean
+  minimap: boolean
+  autoSave: boolean
+}
+
+export interface EditorLayout {
+  explorer: number
+  chat: number
+  terminal: number
+  showExplorer: boolean
+  showChat: boolean
+  showTerminal: boolean
+  left: "files" | "git"
+  right: "chat" | "changes" | "browser"
+  showInfo: boolean
+  followAi: boolean
+}
+
+export interface GitChange {
+  path: string
+  kind: "new" | "changed" | "deleted" | "renamed" | "conflict"
+  staged: boolean
+}
+
+export interface GitStatus {
+  branch: string | null
+  upstream: string | null
+  ahead: number
+  behind: number
+  files: GitChange[]
+}
+
+export type GitAction = "stage" | "unstage" | "discard" | "push" | "pull"
+
+export interface OpenFiles {
+  paths: string[]
+  active: string | null
+}
+
+export interface FilePane extends OpenFiles {
+  id: string
+}
+
+export interface FileSplit {
+  id: string
+  direction: "row" | "column"
+  sizes: number[]
+  children: FileNode[]
+}
+
+export type FileNode = FilePane | FileSplit
+
+export interface FileLayout {
+  focus: string
+  root: FileNode
+}
+
+export interface TrayInfo {
+  status: string
+  model: string
+  update: string
+  unsaved: boolean
+  background: boolean
 }
 
 export interface Bounds {
@@ -354,6 +432,11 @@ export interface BrowserPage {
 }
 
 export interface SavedState {
+  seenVersion?: string
+  mode: "chat" | "code"
+  editorSettings: EditorSettings
+  editorLayout: EditorLayout
+  openFiles: Record<string, FileLayout>
   settings: Settings
   extensionSettings: ExtensionSettings
   panelWidth: number
