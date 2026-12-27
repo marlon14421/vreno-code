@@ -2,12 +2,6 @@
 
 The app shows this file under "What's new?". The newest version comes first.
 
-## 0.1.2
-
-### Agents
-
-- Claude Desktop is found automatically. Sign in once, then its account connects by itself.
-
 ## 0.1.1
 
 ### Code mode
@@ -23,6 +17,7 @@ The app shows this file under "What's new?". The newest version comes first.
 
 ### Agents
 
+- Claude Desktop is found automatically. Sign in once, then its account connects by itself.
 - Turn on Fallback below the message. If a model fails or reaches its limit, an equally strong one carries on.
 - Closing the window keeps the app running next to the clock. Quit it there, or turn this off in Settings.
 
