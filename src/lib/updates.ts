@@ -12,6 +12,7 @@ import { create } from "zustand"
 import { useApp } from "@/lib/store"
 
 const FIRST_CHECK = 5_000
+const NOT_BUILT_YET = /found in the response `platforms` object/
 const INTERVAL = 6 * 60 * 60 * 1000
 
 type State = "idle" | "checking" | "current" | "loading" | "ready" | "failed"
@@ -54,7 +55,8 @@ export const useUpdates = create<Updates>((set, get) => ({
       })
       set({ state: "ready" })
     } catch (error) {
-      set({ state: "failed", error: String(error) })
+      if (NOT_BUILT_YET.test(String(error))) set({ state: "current" })
+      else set({ state: "failed", error: String(error) })
     }
   },
 

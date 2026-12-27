@@ -32,4 +32,4 @@ npm version 0.2.0
 git push --follow-tags
 ```
 
-The release workflow then builds the installers for all systems and publishes them. Installed apps find the new version on their own.
+The release workflow publishes Windows and Linux first and adds macOS as soon as it is built. Installed apps find the new version on their own.

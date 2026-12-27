@@ -37,39 +37,45 @@ Vreno Code finds the coding agents you already have installed, connects to them 
 
 ## Install
 
-One command installs the newest version for your user account. You need at least one [supported agent](#supported-agents) or access to a model server of your own.
+You need at least one [supported agent](#supported-agents) or access to a model server of your own.
 
-**Windows** (PowerShell)
+### Windows
+
+**[Download the installer (.exe)](https://github.com/marlon14421/vreno-code/releases/latest/download/Vreno-Code-windows-x64-setup.exe)** and open it. It installs the app for your user account, without admin rights.
+
+Windows may show "Windows protected your PC", because the installer has no paid certificate yet. Choose "More info" and then "Run anyway".
+
+Or install it with one command in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/marlon14421/vreno-code/main/scripts/install.ps1 | iex
 ```
 
-**macOS** (Apple silicon and Intel)
+### Linux
+
+One command for x86_64 systems:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/marlon14421/vreno-code/main/scripts/install.sh | sh
 ```
 
-**Linux** (x86_64)
+Or download a package: [AppImage](https://github.com/marlon14421/vreno-code/releases/latest/download/Vreno-Code-linux-amd64.AppImage), [deb](https://github.com/marlon14421/vreno-code/releases/latest/download/Vreno-Code-linux-amd64.deb) or [rpm](https://github.com/marlon14421/vreno-code/releases/latest/download/Vreno-Code-linux-x86_64.rpm).
+
+### macOS
+
+One command for Apple silicon and Intel:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/marlon14421/vreno-code/main/scripts/install.sh | sh
 ```
 
-You can read the scripts first: [install.ps1](scripts/install.ps1) and [install.sh](scripts/install.sh).
+Or download the [disk image](https://github.com/marlon14421/vreno-code/releases/latest/download/Vreno-Code-darwin-universal.dmg). The macOS version is added to a release a little later than the others. The app is not notarized by Apple yet, so macOS may block the disk image. The command avoids this.
 
-Or download an installer from the [latest release](https://github.com/marlon14421/vreno-code/releases/latest):
+You can read the scripts first: [install.ps1](scripts/install.ps1) and [install.sh](scripts/install.sh). All files are on the [releases page](https://github.com/marlon14421/vreno-code/releases/latest).
 
-| System | File |
-| --- | --- |
-| Windows | `-setup.exe` |
-| macOS | `.dmg` |
-| Linux | `.AppImage`, `.deb` or `.rpm` |
+### Updates
 
-The installers are not signed with a paid Windows or Apple certificate yet. If you download them in a browser, your system may show a warning.
-
-**Updates.** The app looks for new versions on GitHub, downloads them in the background and checks their signature. They are installed when you choose to restart. You can turn this off in Settings, About.
+The app looks for new versions on GitHub, downloads them in the background and checks their signature. They are installed when you choose to restart. You can turn this off in Settings, About.
 
 ## Features
 

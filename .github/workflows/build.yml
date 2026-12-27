@@ -1,0 +1,51 @@
+# Builds the installers for one system and adds them to an existing release. The file names have
+# no version, so links to the newest installer stay the same.
+name: Build installers
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        type: string
+        required: true
+      args:
+        type: string
+        required: true
+      release:
+        type: string
+        required: true
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ${{ inputs.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev
+      - if: runner.os == 'macOS'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          releaseId: ${{ inputs.release }}
+          tagName: ${{ github.ref_name }}
+          releaseAssetNamePattern: "Vreno-Code-[platform]-[arch][setup][ext]"
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: true
+          args: --config src-tauri/tauri.release.conf.json ${{ inputs.args }}

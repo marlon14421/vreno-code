@@ -22,7 +22,7 @@ download() {
 
 install_macos() {
   url=$(address "darwin-aarch64")
-  [ -n "$url" ] || fail "No macOS version was found."
+  [ -n "$url" ] || fail "The macOS version of this release is not ready yet. Please try again later."
   download "$url" "$work/app.tar.gz"
   tar -xzf "$work/app.tar.gz" -C "$work"
   [ -d "$work/Vreno Code.app" ] || fail "The download is not complete."
