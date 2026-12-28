@@ -6,11 +6,15 @@
 
 import { useEffect, useRef } from "react"
 
-const AREA_PER_FLAKE = 7_000
-const MAX_FLAKES = 260
+import { isLinux } from "@/lib/platform"
+
+// WebKitGTK draws canvases without much GPU help, so Linux gets fewer flakes and frames.
+const AREA_PER_FLAKE = isLinux ? 14_000 : 7_000
+const MAX_FLAKES = isLinux ? 130 : 260
 const WIND = 26
 const CRYSTAL_SHARE = 0.09
-const FRAME_MS = 1000 / 40
+const FRAME_MS = 1000 / (isLinux ? 30 : 40)
+const MAX_RATIO = isLinux ? 1 : 2
 
 interface Flake {
   x: number
@@ -70,10 +74,18 @@ function snow(canvas: HTMLCanvasElement, isMoving: boolean) {
   let flakes: Flake[] = []
   let frame = 0
   let last = 0
+  let ratio = 1
+  let width = 0
+  let height = 0
+  // Reading the computed style each frame forces a style pass, so the color is read on resize
+  // and when the theme changes.
+  let color = getComputedStyle(canvas).color
+  const readColor = () => {
+    color = getComputedStyle(canvas).color
+  }
 
   const draw = (time: number, seconds: number) => {
-    const { clientWidth: width, clientHeight: height } = canvas
-    const color = getComputedStyle(canvas).color
+    context.setTransform(ratio, 0, 0, ratio, 0, 0)
     context.clearRect(0, 0, width, height)
     context.fillStyle = color
     context.strokeStyle = color
@@ -88,22 +100,24 @@ function snow(canvas: HTMLCanvasElement, isMoving: boolean) {
         flake.x = Math.random() * width
       }
       const wave = time / 2400 + flake.phase
-      context.save()
+      const x = flake.x + Math.sin(wave) * flake.sway
       context.globalAlpha = flake.alpha
-      context.translate(flake.x + Math.sin(wave) * flake.sway, flake.y)
       if (flake.isCrystal) {
+        context.setTransform(ratio, 0, 0, ratio, x * ratio, flake.y * ratio)
         drawCrystal(context, flake.size, wave / 3)
+        context.setTransform(ratio, 0, 0, ratio, 0, 0)
       } else {
         context.beginPath()
-        context.arc(0, 0, flake.size, 0, Math.PI * 2)
+        context.arc(x, flake.y, flake.size, 0, Math.PI * 2)
         context.fill()
       }
-      context.restore()
     }
+    context.globalAlpha = 1
   }
 
   const run = (time: number) => {
     frame = requestAnimationFrame(run)
+    if (document.hidden) return
     const passed = time - last
     if (passed < FRAME_MS) return
     last = time
@@ -117,11 +131,12 @@ function snow(canvas: HTMLCanvasElement, isMoving: boolean) {
   }
 
   const resize = () => {
-    const { clientWidth: width, clientHeight: height } = canvas
-    const ratio = Math.min(window.devicePixelRatio, 2)
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    ratio = Math.min(window.devicePixelRatio, MAX_RATIO)
     canvas.width = width * ratio
     canvas.height = height * ratio
-    context.scale(ratio, ratio)
+    readColor()
     const count = Math.min(MAX_FLAKES, (width * height) / AREA_PER_FLAKE)
     flakes = Array.from({ length: Math.round(count) }, () =>
       createFlake(width, height)
@@ -131,9 +146,15 @@ function snow(canvas: HTMLCanvasElement, isMoving: boolean) {
 
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
+  const themes = new MutationObserver(readColor)
+  themes.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-design", "style"],
+  })
   return () => {
     cancelAnimationFrame(frame)
     observer.disconnect()
+    themes.disconnect()
   }
 }
 

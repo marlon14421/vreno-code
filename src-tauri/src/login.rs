@@ -46,9 +46,61 @@ fn terminal(program: &str, args: &[&str], environment: &Environment) -> std::io:
         .map(drop)
 }
 
+/// Terminals tried in order, each with the flag that runs a command after it. An empty flag
+/// means the command follows directly. `$TERMINAL` and `xdg-terminal-exec` come first so the
+/// terminal the user picked for their desktop wins.
+#[cfg(all(unix, not(target_os = "macos")))]
+const TERMINALS: &[(&str, &[&str])] = &[
+    ("xdg-terminal-exec", &[]),
+    ("x-terminal-emulator", &["-e"]),
+    ("kgx", &["-e"]),
+    ("gnome-terminal", &["--"]),
+    ("ptyxis", &["--"]),
+    ("konsole", &["-e"]),
+    ("xfce4-terminal", &["-x"]),
+    ("ghostty", &["-e"]),
+    ("kitty", &[]),
+    ("alacritty", &["-e"]),
+    ("foot", &[]),
+    ("wezterm", &["start", "--"]),
+    ("tilix", &["-e"]),
+    ("terminator", &["-x"]),
+    ("lxterminal", &["-e"]),
+    ("mate-terminal", &["-x"]),
+    ("xterm", &["-e"]),
+];
+
 #[cfg(all(unix, not(target_os = "macos")))]
 fn terminal(program: &str, args: &[&str], environment: &Environment) -> std::io::Result<()> {
-    let mut command = Command::new("x-terminal-emulator");
-    command.arg("-e").arg(program).args(args);
-    start(command, environment)
+    use std::io::{Error, ErrorKind};
+    let mut environment = environment.clone();
+    // The sign-in opens the browser through xdg-open, which is the default browser of the desktop.
+    if std::env::var_os("BROWSER").is_none() && which("xdg-open").is_some() {
+        environment.variables.insert("BROWSER".into(), "xdg-open".into());
+    }
+    // Keeps the window open after the command ends, so an error stays readable.
+    let script = r#""$0" "$@"; printf '\nPress Enter to close this window. '; read _"#;
+    let preferred = std::env::var("TERMINAL").ok().filter(|name| !name.trim().is_empty());
+    let candidates = preferred
+        .iter()
+        .map(|name| (name.as_str(), &["-e"][..]))
+        .chain(TERMINALS.iter().map(|(name, flag)| (*name, *flag)));
+    for (name, flag) in candidates {
+        let Some(path) = which(name) else { continue };
+        let mut command = Command::new(path);
+        command.args(flag).args(["sh", "-c", script, program]).args(args);
+        if start(command, &environment).is_ok() {
+            return Ok(());
+        }
+    }
+    Err(Error::new(ErrorKind::NotFound, "no terminal app found; set $TERMINAL to your terminal"))
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn which(name: &str) -> Option<std::path::PathBuf> {
+    let path = std::path::Path::new(name);
+    if path.is_absolute() {
+        return path.is_file().then(|| path.to_path_buf());
+    }
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|dir| dir.join(name)).find(|file| file.is_file())
 }

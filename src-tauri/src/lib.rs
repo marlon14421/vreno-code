@@ -13,6 +13,8 @@ mod files;
 mod git;
 mod import;
 mod keys;
+#[cfg(target_os = "linux")]
+mod linux;
 mod login;
 mod native;
 mod plugins;
@@ -543,6 +545,8 @@ pub fn run() {
     if askpass::serve() {
         return;
     }
+    #[cfg(target_os = "linux")]
+    linux::prepare();
     let mut builder = tauri::Builder::default();
     if !tauri::is_dev() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show(app)));
@@ -559,6 +563,8 @@ pub fn run() {
         .on_window_event(tray::on_window_event)
         .setup(|app| {
             app.manage(Arc::new(Store::open(&app.path().app_data_dir()?)?));
+            #[cfg(target_os = "linux")]
+            linux::tune(app);
             if let Err(error) = tray::create(app.handle()) {
                 eprintln!("The icon next to the clock is not available: {error}");
             }

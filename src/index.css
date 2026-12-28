@@ -270,3 +270,23 @@
   border: 2px solid var(--effort);
   --tw-ring-color: color-mix(in oklab, var(--effort) 35%, transparent);
 }
+
+/* WebKitGTK repaints everything behind a backdrop blur on each frame, which makes scrolling,
+   typing and dialogs stutter on Linux. A plain translucent background looks almost the same. */
+[data-platform="linux"] *,
+[data-platform="linux"] *::before,
+[data-platform="linux"] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Endless animations of SVG shapes and masked layers make WebKitGTK repaint large areas on
+   every frame. On Linux they stop; the short one-off animations stay. */
+[data-platform="linux"] .winter-fir,
+[data-platform="linux"] [data-slot="surface"]::before {
+  animation: none !important;
+}
+
+[data-platform="linux"] [data-slot="winter-scene"] canvas {
+  will-change: transform;
+}

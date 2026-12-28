@@ -10,7 +10,11 @@ import { App } from "@/app"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { isLinux } from "@/lib/platform"
 import { useApp } from "@/lib/store"
+
+// WebKitGTK renders Linux windows and is slow with some effects; index.css turns them off.
+if (isLinux) document.documentElement.dataset.platform = "linux"
 
 void useApp.getState().start()
 
