@@ -87,6 +87,7 @@ The app looks for new versions on GitHub, downloads them in the background and c
 - **Fallback.** Turn it on below the message. If a model fails or reaches its limit, an equally strong connected model carries on with the same task.
 - **Keeps working in the background.** Closing the window leaves the app next to the clock. Its menu shows the version, running agents and limits, and is the place to quit.
 - **One chat for all agents.** Switch the agent or model in the middle of a chat. The conversation so far is handed over.
+- **Chats by activity.** Chats that work or wait for your answer come first, the others follow by day. Each one shows its agent and project, and a filter shows a single project.
 - **Your old chats.** Sync the chats you started in Claude Code, Codex and other agents and continue them here.
 
 ### Working on code
@@ -96,7 +97,8 @@ The app looks for new versions on GitHub, downloads them in the background and c
 - **Branches and workspaces.** Switch branches, including those that only exist on GitHub, or let an agent work in its own Git worktree.
 - **Environments and mentions.** Pass a `.env` file or a Python environment to the agent. Type `@` to mention files, folders and earlier chats.
 - **SSH.** Save several connections with your SSH keys, a certain key file or a password. Agents, commands and files then run on the other computer.
-- **Files, terminal and browser.** Browse the project, use a real shell and preview your app without leaving the window.
+- **Everything at the right edge.** The panel next to the chat shows your usage and limits, the changed files and what is set up for the agent.
+- **Files, terminals and browser.** Browse the project, open several real shells in tabs and preview your app without leaving the window. Shells keep running while you do something else.
 
 ### Code mode
 
@@ -181,7 +183,8 @@ Vreno Code is young. This is what has been tried so far:
 | Area | State |
 | --- | --- |
 | Windows | Developed and tested here |
-| macOS and Linux | Intended to work, not tested yet |
+| Linux | Tuned for smooth scrolling and animations. Built and started on Arch based CachyOS, not every feature is tested yet |
+| macOS | Intended to work, not tested yet |
 | Claude Code and Codex | Tested with full tasks |
 | Qwen Code | Discovery and connection tested |
 | All other agents | Use the launch commands from the public ACP registry, not tested yet |
@@ -214,6 +217,16 @@ npm run app:build
 ```
 
 The result is in `src-tauri/target/release/bundle`.
+
+### On an NTFS drive under Linux
+
+The build can stop with "No space left on device" although the drive has space. Put the build folder on a Linux drive instead:
+
+```sh
+CARGO_TARGET_DIR=$HOME/.cache/vreno-code-target npm run app
+```
+
+If you share the project folder with Windows, run `npm install` again after switching systems.
 
 ### Shortcuts
 
@@ -277,6 +290,9 @@ flowchart LR
 | `src-tauri/src/remote.rs`, `askpass.rs` | SSH connections and saved passwords |
 | `src-tauri/src/session.rs` | Runs one agent process per chat |
 | `src-tauri/src/events.rs` | Event format shared by all agents |
+| `src-tauri/src/linux.rs` | Settings of the web view on Linux |
+| `src-tauri/src/terminal.rs`, `src/components/panel/` | Terminals, project files and browser next to the chat |
+| `src/components/shell/` | Sidebar, right panel, title bar and settings |
 | `src/lib/store.ts`, `auto.ts` | App state and automatic model choice |
 | `src/components/` | Interface, built with [shadcn/ui](https://ui.shadcn.com) |
 
