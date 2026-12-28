@@ -4,15 +4,9 @@
  */
 
 import { useMemo } from "react"
-import { ChevronRightIcon, SettingsIcon } from "lucide-react"
 
 import { AgentLogos } from "@/components/providers/agent-logos"
-import { Button } from "@/components/ui/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+import { PanelGroup } from "@/components/shell/panel-group"
 import {
   type ExtensionItem,
   isOwn,
@@ -72,7 +66,7 @@ export function ActiveExtensions() {
   }, [extensions, settings, live, providerId])
 
   return (
-    <section className="flex flex-col gap-1 text-xs">
+    <>
       <Group
         title="Skills"
         section="skills"
@@ -86,7 +80,7 @@ export function ActiveExtensions() {
         used={lists.servers.filter(({ name }) => wasUsed(used.servers, name))}
       />
       <Group title="Plugins" section="plugins" rows={lists.plugins} used={[]} />
-    </section>
+    </>
   )
 }
 
@@ -105,41 +99,30 @@ function Group({
   const shown = new Set(used.map(({ key }) => key))
   const rest = rows.filter(({ key }) => !shown.has(key))
   return (
-    <Collapsible>
-      <div className="flex items-center gap-1">
-        <CollapsibleTrigger className="group/section flex flex-1 items-center gap-1.5 rounded-sm py-1 text-left text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-          <ChevronRightIcon className="size-3 transition-transform group-aria-expanded/section:rotate-90" />
-          {title}
-          <span className="tabular-nums">{rows.length}</span>
-        </CollapsibleTrigger>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={`Manage ${title}`}
-          onClick={() => openSettings(section)}
-        >
-          <SettingsIcon />
-        </Button>
-      </div>
-      {used.length > 0 && (
-        <ul
-          aria-label={`${title} used in this chat`}
-          className="flex flex-col gap-1.5 py-1 pl-4.5"
-        >
-          {used.map((row) => (
-            <ExtensionRow key={row.key} row={{ ...row, note: "used" }} />
-          ))}
-        </ul>
-      )}
-      <CollapsibleContent>
-        <ul className="flex flex-col gap-1.5 py-1 pl-4.5 text-muted-foreground">
-          {rest.map((row) => (
-            <ExtensionRow key={row.key} row={row} />
-          ))}
-          {rows.length === 0 && <li>None for this agent</li>}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
+    <PanelGroup
+      title={title}
+      count={rows.length}
+      onManage={() => openSettings(section)}
+      pinned={
+        used.length > 0 && (
+          <ul
+            aria-label={`${title} used in this chat`}
+            className="flex flex-col gap-1.5 py-1 pl-4.5"
+          >
+            {used.map((row) => (
+              <ExtensionRow key={row.key} row={{ ...row, note: "used" }} />
+            ))}
+          </ul>
+        )
+      }
+    >
+      <ul className="flex flex-col gap-1.5 py-1 pl-4.5 text-muted-foreground">
+        {rest.map((row) => (
+          <ExtensionRow key={row.key} row={row} />
+        ))}
+        {rows.length === 0 && <li>None for this agent</li>}
+      </ul>
+    </PanelGroup>
   )
 }
 

@@ -1,6 +1,6 @@
 /**
  * Resizable right panel with the overview, changed files, project files, a terminal and a
- * web browser.
+ * web browser. A narrow bar of icons at the edge of the window switches between them.
  */
 
 import { useMemo, useRef } from "react"
@@ -18,7 +18,6 @@ import { BrowserPanel } from "@/components/panel/browser-panel"
 import { FilesPanel } from "@/components/panel/files-panel"
 import { TerminalPanel } from "@/components/panel/terminal-panel"
 import { OverviewPanel } from "@/components/shell/overview-panel"
-import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { isRunning, type PanelTab, useApp } from "@/lib/store"
@@ -61,33 +60,31 @@ export function SidePanel() {
       <Tabs
         value={tab}
         onValueChange={(next: PanelTab) => showPanel(next)}
-        className="h-full gap-0"
+        orientation="vertical"
+        className="h-full flex-row-reverse gap-1"
       >
-        <div className="pb-2">
-          <TabsList className="w-full">
-            {TABS.map(({ id, label, icon: Icon }) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                aria-label={label}
-                title={label}
-                className="data-active:grow-3"
-              >
-                <Icon />
-                {id === tab && <span>{label}</span>}
-                {id === "changes" && files.length > 0 && (
-                  <Badge variant="secondary" className="px-1.5">
-                    {files.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-        <TabsContent value="overview" className="min-h-0">
+        <TabsList variant="line" className="w-9 shrink-0 justify-start p-0">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <TabsTrigger
+              key={id}
+              value={id}
+              aria-label={label}
+              title={label}
+              className="size-9 flex-none justify-center! rounded-lg! p-0 after:hidden hover:bg-(--fill) data-active:bg-(--selected)! data-active:text-foreground!"
+            >
+              <Icon />
+              {id === "changes" && files.length > 0 && (
+                <span className="absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-none text-primary-foreground tabular-nums">
+                  {files.length}
+                </span>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="overview" className="min-h-0 min-w-0">
           <OverviewPanel files={files} folder={folder} />
         </TabsContent>
-        <TabsContent value="changes" className="min-h-0">
+        <TabsContent value="changes" className="min-h-0 min-w-0">
           <ScrollArea className="h-full">
             {files.length === 0 ? (
               <p className="px-3 py-2 text-xs text-muted-foreground">
@@ -105,17 +102,17 @@ export function SidePanel() {
             )}
           </ScrollArea>
         </TabsContent>
-        <TabsContent value="files" className="min-h-0">
+        <TabsContent value="files" className="min-h-0 min-w-0">
           <FilesPanel
             key={folder}
             folder={folder}
             revision={running ? -1 : messages.length}
           />
         </TabsContent>
-        <TabsContent value="terminal" className="min-h-0">
+        <TabsContent value="terminal" className="min-h-0 min-w-0">
           <TerminalPanel key={folder} folder={folder} />
         </TabsContent>
-        <TabsContent value="browser" className="min-h-0">
+        <TabsContent value="browser" className="min-h-0 min-w-0">
           <BrowserPanel />
         </TabsContent>
       </Tabs>

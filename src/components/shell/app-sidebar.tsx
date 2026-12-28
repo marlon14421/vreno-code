@@ -1,13 +1,14 @@
 /**
- * Left sidebar with new chat, search, projects and their chats.
+ * Left sidebar with new chat, search, a project filter and the chats by activity.
  */
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
-  ChevronRightIcon,
+  ChevronDownIcon,
   EllipsisIcon,
   FolderIcon,
   FolderPlusIcon,
+  LayersIcon,
   PlugIcon,
   SearchIcon,
   ServerIcon,
@@ -29,16 +30,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
@@ -47,254 +47,257 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarInput,
   SidebarMenu,
   SidebarMenuAction,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { Spinner } from "@/components/ui/spinner"
 import { AUTO } from "@/lib/auto"
 import { age, baseName, isRemote, samePath } from "@/lib/format"
+import { folderOf, foldersOf, groupChats } from "@/lib/history"
 import { isMac } from "@/lib/platform"
 import { isRunning, useApp } from "@/lib/store"
 import type { Chat } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-function folderOf({ project, cwd }: Chat) {
-  return project ?? cwd
-}
+const PAGE = 30
+const ALL = ""
 
 export function AppSidebar() {
   const projects = useApp((state) => state.projects)
   const chats = useApp((state) => state.chats)
   const newChat = useApp((state) => state.newChat)
-  const addProject = useApp((state) => state.addProject)
+  // One string instead of a list, so streamed text does not render the sidebar again.
+  const activeIds = useApp((state) =>
+    state.chats
+      .filter(
+        ({ id }) =>
+          isRunning(state, id) || (state.permissions[id]?.length ?? 0) > 0
+      )
+      .map(({ id }) => id)
+      .join("\n")
+  )
+  const [chosen, setChosen] = useState(ALL)
+  const [limit, setLimit] = useState(PAGE)
   const [deleting, setDeleting] = useState<Chat | null>(null)
   const modifier = isMac ? "⌘" : "Ctrl"
-  const others = chats.filter(
-    (chat) => !projects.some((path) => samePath(path, folderOf(chat)))
+
+  const folders = foldersOf(projects, chats)
+  const folder = folders.find((path) => samePath(path, chosen)) ?? ALL
+  const { groups, hidden } = groupChats(
+    folder ? chats.filter((chat) => samePath(folderOf(chat), folder)) : chats,
+    new Set(activeIds.split("\n")),
+    limit
   )
-  const otherFolders = [...new Set(others.map(folderOf))]
+
+  // A chat opened from elsewhere, like the search, must not stay hidden by the filter.
+  useEffect(
+    () =>
+      useApp.subscribe((state, before) => {
+        if (state.activeChatId === before.activeChatId) return
+        const chat = state.chats.find(({ id }) => id === state.activeChatId)
+        if (!chat) return
+        setChosen((path) =>
+          path && samePath(folderOf(chat), path) ? path : ALL
+        )
+      }),
+    []
+  )
 
   return (
     <Sidebar>
       <SidebarHeader
         data-tauri-drag-region
-        className={cn("pt-3", isMac && "pt-9")}
+        className={cn("gap-3 px-3 pt-3", isMac && "pt-9")}
       >
-        <div className="pointer-events-none flex items-center gap-2 px-2 pb-2 text-sm font-semibold">
+        <div className="pointer-events-none flex items-center gap-2 pl-1 text-sm font-semibold">
           <Logo className="size-5" />
-          Vreno Code
+          <span className="flex-1">Vreno Code</span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="pointer-events-auto"
+            aria-label="New chat"
+            title={`New chat (${modifier} N)`}
+            onClick={() => newChat(folder || undefined)}
+          >
+            <SquarePenIcon />
+          </Button>
         </div>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => newChat()}>
-              <SquarePenIcon />
-              <span>New chat</span>
-              <Kbd className="ml-auto">{modifier} N</Kbd>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={() => useApp.setState({ searchOpen: true })}
-            >
-              <SearchIcon />
-              <span>Search chats</span>
-              <Kbd className="ml-auto">{modifier} K</Kbd>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <button
+          type="button"
+          className="flex h-8 items-center gap-2 rounded-lg bg-sidebar-accent/60 px-2.5 text-sm text-muted-foreground outline-hidden hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          onClick={() => useApp.setState({ searchOpen: true })}
+        >
+          <SearchIcon className="size-4" />
+          Search chats
+          <Kbd className="ml-auto">{modifier} K</Kbd>
+        </button>
+        <FolderMenu
+          folders={folders}
+          folder={folder}
+          onChoose={(path) => {
+            setChosen(path)
+            setLimit(PAGE)
+          }}
+        />
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Projects</SidebarGroupLabel>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<SidebarGroupAction aria-label="Open folder" />}
-            >
-              <FolderPlusIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52">
-              <DropdownMenuGroup>
-                <DropdownMenuItem onClick={() => void addProject()}>
-                  <FolderPlusIcon />
-                  Open folder
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => useApp.setState({ editedConnection: "new" })}
-                >
-                  <ServerIcon />
-                  Open over SSH
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {projects.length === 0 && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton onClick={() => void addProject()}>
-                    <FolderPlusIcon />
-                    <span>Open folder</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
-              {projects.map((path) => (
-                <Project
-                  key={path}
-                  path={path}
-                  chats={chats.filter((chat) => samePath(folderOf(chat), path))}
-                  onDelete={setDeleting}
-                />
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        {otherFolders.length > 0 && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Other folders</SidebarGroupLabel>
+      <SidebarContent className="gap-3 px-1 pt-1">
+        {groups.map(({ label, chats }) => (
+          <SidebarGroup key={label} className="py-0">
+            <SidebarGroupLabel className="h-7">{label}</SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu>
-                {otherFolders.map((path) => (
-                  <Project
-                    key={path}
-                    path={path}
-                    isOther
-                    chats={others.filter((chat) => folderOf(chat) === path)}
-                    onDelete={setDeleting}
-                  />
+              <SidebarMenu className="gap-0.5">
+                {chats.map((chat) => (
+                  <ChatRow key={chat.id} chat={chat} onDelete={setDeleting} />
                 ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+        ))}
+        {groups.length === 0 && (
+          <p className="px-4 py-2 text-xs text-muted-foreground">
+            No chats yet
+          </p>
+        )}
+        {hidden > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mx-2 mb-2 shrink-0 justify-start text-muted-foreground"
+            onClick={() => setLimit(limit + PAGE)}
+          >
+            Show {Math.min(hidden, PAGE)} more
+          </Button>
         )}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="px-3 pb-3">
         <SidebarMenu>
           <UpdateButton />
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={() => useApp.setState({ providersOpen: true })}
-            >
-              <PlugIcon />
-              <span>Providers</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => useApp.getState().openSettings()}>
-              <SettingsIcon />
-              <span>Settings</span>
-              <Kbd className="ml-auto">{modifier} ,</Kbd>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
         </SidebarMenu>
+        <div className="flex gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex-1 text-muted-foreground"
+            onClick={() => useApp.setState({ providersOpen: true })}
+          >
+            <PlugIcon />
+            Providers
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex-1 text-muted-foreground"
+            title={`Settings (${modifier} ,)`}
+            onClick={() => useApp.getState().openSettings()}
+          >
+            <SettingsIcon />
+            Settings
+          </Button>
+        </div>
       </SidebarFooter>
       <DeleteDialog chat={deleting} onClose={() => setDeleting(null)} />
     </Sidebar>
   )
 }
 
-const PAGE = 8
-const MAX_LOGOS = 4
-
-function Project({
-  path,
-  chats,
-  isOther = false,
-  onDelete,
+/** Chooses the project whose chats are shown, and opens or removes projects. */
+function FolderMenu({
+  folders,
+  folder,
+  onChoose,
 }: {
-  path: string
-  isOther?: boolean
-  chats: Chat[]
-  onDelete: (chat: Chat) => void
+  folders: string[]
+  folder: string
+  onChoose: (path: string) => void
 }) {
-  const newChat = useApp((state) => state.newChat)
+  const projects = useApp((state) => state.projects)
+  const addProject = useApp((state) => state.addProject)
   const removeProject = useApp((state) => state.removeProject)
-  const [limit, setLimit] = useState(PAGE)
-  const sources = [
-    ...new Set(
-      chats.flatMap(
-        ({ sessionProvider, providerId }) => sessionProvider ?? providerId ?? []
-      )
-    ),
-  ]
-    .filter((id) => id !== AUTO)
-    .slice(0, MAX_LOGOS)
-  const isActive = useApp((state) =>
-    chats.some(({ id }) => id === state.activeChatId)
-  )
   return (
-    <Collapsible defaultOpen={!isOther || isActive} render={<li />}>
-      <div className="group/menu-item relative">
-        <CollapsibleTrigger
-          render={<SidebarMenuButton title={path} className="group/project" />}
-        >
-          {isRemote(path) ? <ServerIcon /> : <FolderIcon />}
-          <span className="min-w-0 truncate">
-            {baseName(path) || "No folder"}
-          </span>
-          <span className="ml-auto flex overflow-visible group-focus-within/menu-item:opacity-0 group-hover/menu-item:opacity-0">
-            <AgentLogos ids={sources} className="size-3.5" />
-          </span>
-          <ChevronRightIcon className="order-first transition-[rotate] group-aria-expanded/project:rotate-90" />
-        </CollapsibleTrigger>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuAction
-                showOnHover
-                aria-label={`Options for ${baseName(path)}`}
-              />
-            }
-          >
-            <EllipsisIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => newChat(path)}>
-                <SquarePenIcon />
-                New chat
-              </DropdownMenuItem>
-              {!isOther && (
-                <DropdownMenuItem onClick={() => removeProject(path)}>
-                  <Trash2Icon />
-                  Remove from list
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      <CollapsibleContent>
-        <SidebarMenu className="pt-0.5 pl-4">
-          {chats.slice(0, limit).map((chat) => (
-            <ChatRow key={chat.id} chat={chat} onDelete={onDelete} />
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            title={folder || undefined}
+            className="-my-1 max-w-full justify-start self-start px-1.5 text-muted-foreground"
+          />
+        }
+      >
+        <FolderSymbol path={folder} />
+        <span className="truncate">
+          {folder ? baseName(folder) || "No folder" : "All projects"}
+        </span>
+        <ChevronDownIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56">
+        <DropdownMenuRadioGroup value={folder} onValueChange={onChoose}>
+          <DropdownMenuRadioItem value={ALL} closeOnClick>
+            <FolderSymbol path={ALL} />
+            All projects
+          </DropdownMenuRadioItem>
+          {folders.filter(Boolean).map((path) => (
+            <DropdownMenuRadioItem
+              key={path}
+              value={path}
+              title={path}
+              closeOnClick
+            >
+              <FolderSymbol path={path} />
+              <span className="truncate">{baseName(path)}</span>
+            </DropdownMenuRadioItem>
           ))}
-          {chats.length > limit && (
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                className="text-muted-foreground"
-                onClick={() => setLimit(limit + 25)}
-              >
-                <span>Show {chats.length - limit} more</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onClick={() => {
+              onChoose(ALL)
+              void addProject()
+            }}
+          >
+            <FolderPlusIcon />
+            Open folder
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              onChoose(ALL)
+              useApp.setState({ editedConnection: "new" })
+            }}
+          >
+            <ServerIcon />
+            Open over SSH
+          </DropdownMenuItem>
+          {projects.includes(folder) && (
+            <DropdownMenuItem
+              onClick={() => {
+                onChoose(ALL)
+                removeProject(folder)
+              }}
+            >
+              <Trash2Icon />
+              <span className="truncate">
+                Remove {baseName(folder)} from list
+              </span>
+            </DropdownMenuItem>
           )}
-          {chats.length === 0 && (
-            <SidebarMenuItem className="px-2 py-1 text-xs text-muted-foreground">
-              No chats yet
-            </SidebarMenuItem>
-          )}
-        </SidebarMenu>
-      </CollapsibleContent>
-    </Collapsible>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
+}
+
+function FolderSymbol({ path }: { path: string }) {
+  if (path === ALL) return <LayersIcon />
+  return isRemote(path) ? <ServerIcon /> : <FolderIcon />
 }
 
 function ChatRow({
@@ -312,6 +315,8 @@ function ChatRow({
   const openChat = useApp((state) => state.openChat)
   const renameChat = useApp((state) => state.renameChat)
   const [editing, setEditing] = useState(false)
+  const folder = folderOf(chat)
+  const agent = chat.sessionProvider ?? chat.providerId
 
   if (editing) {
     return (
@@ -340,20 +345,29 @@ function ChatRow({
       <SidebarMenuButton
         isActive={active}
         title={chat.title}
-        className="pr-11"
+        className="h-auto flex-col items-stretch gap-0.5 rounded-lg px-2.5 py-1.5 group-has-data-[sidebar=menu-action]/menu-item:pr-2.5"
         onClick={() => void openChat(chat.id)}
       >
-        <span>{chat.title}</span>
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+          <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums group-focus-within/menu-item:opacity-0 group-hover/menu-item:opacity-0">
+            {waiting ? (
+              <span className="font-medium text-foreground">Asks</span>
+            ) : running ? (
+              <Spinner className="size-3!" />
+            ) : (
+              age(chat.updatedAt)
+            )}
+          </span>
+        </span>
+        <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+          {agent && agent !== AUTO && (
+            <AgentLogos ids={[agent]} className="size-3!" />
+          )}
+          <span className="truncate">{baseName(folder) || "No folder"}</span>
+          {isRemote(folder) && <ServerIcon className="size-3!" />}
+        </span>
       </SidebarMenuButton>
-      <SidebarMenuBadge className="font-normal text-muted-foreground group-focus-within/menu-item:opacity-0 group-hover/menu-item:opacity-0">
-        {waiting ? (
-          <span className="text-foreground">Asks</span>
-        ) : running ? (
-          <Spinner className="size-3" />
-        ) : (
-          age(chat.updatedAt)
-        )}
-      </SidebarMenuBadge>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={

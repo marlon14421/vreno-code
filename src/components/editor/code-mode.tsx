@@ -187,16 +187,19 @@ function Workbench({ root }: { root: string }) {
               className="relative mx-2 shrink-0 rounded-2xl bg-sidebar"
             >
               <Handle side="top" name="terminal" min={120} max={700} />
-              <TerminalPanel folder={root} />
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Close terminal"
-                className="absolute top-2 right-33"
-                onClick={() => update({ showTerminal: false })}
-              >
-                <XIcon />
-              </Button>
+              <TerminalPanel
+                folder={root}
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Hide terminals"
+                    onClick={() => update({ showTerminal: false })}
+                  >
+                    <XIcon />
+                  </Button>
+                }
+              />
             </div>
           )}
           <StatusBar path={active} />

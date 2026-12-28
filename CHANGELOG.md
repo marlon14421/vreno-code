@@ -2,6 +2,25 @@
 
 The app shows this file under "What's new?". The newest version comes first.
 
+## 0.1.2
+
+### Chats
+
+- The sidebar shows your chats by activity. Chats that work or wait for your answer come first, the others follow by day.
+- Every chat shows its agent and its project.
+- Choose a project above the list to see only its chats. You open and remove projects there too.
+
+### Right panel
+
+- Overview, changes, files, terminal and browser are now icons at the right edge, so their content gets the full height.
+- The overview starts with your usage, followed by the files the agent changed.
+- Providers, skills, MCP servers and plugins share one short list. Open an entry to see the details.
+
+### Terminal
+
+- Open several terminals in tabs. Each one keeps running while you use another.
+- The terminal has no dark box and no shadow anymore. It blends in with every design.
+
 ## 0.1.1
 
 ### Code mode

@@ -290,3 +290,15 @@
 [data-platform="linux"] [data-slot="winter-scene"] canvas {
   will-change: transform;
 }
+
+/* xterm draws a black box behind its text and a dark shadow along the top once it is
+   scrolled. Without both, the terminal lies directly on the panel. */
+.xterm .xterm-viewport {
+  background-color: transparent !important;
+  scrollbar-color: var(--fill-hover) transparent;
+  scrollbar-width: thin;
+}
+
+.xterm .xterm-scrollable-element > .shadow {
+  display: none !important;
+}
