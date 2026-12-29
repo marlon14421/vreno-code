@@ -20,7 +20,7 @@ jobs:
     outputs:
       id: ${{ steps.create.outputs.id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check that the tag matches the version of the app
         run: test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
       - name: Read the news of this version from the changelog
@@ -67,7 +67,7 @@ jobs:
     needs: [draft, windows, linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash scripts/publish-manifest.sh "${{ needs.draft.outputs.id }}"
       - name: Publish the release
         run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/${{ needs.draft.outputs.id }}" -F draft=false -f make_latest=true
@@ -76,5 +76,5 @@ jobs:
     needs: [draft, macos, publish]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash scripts/publish-manifest.sh "${{ needs.draft.outputs.id }}"
